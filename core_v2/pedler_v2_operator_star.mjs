@@ -192,3 +192,91 @@ export function evalOperatorNode(node, incomingActivations = {}, inclinations = 
     polarity: ternarySign(val),
   };
 }
+
+/**
+ * Syntax delimiters exempt from W_tok inhibitory repetition penalty.
+ */
+export const SYNTAX_DELIMITERS = new Set([
+  '{', '}', '(', ')', '[', ']', ';', ',', ':', ' ', '\n', '\t', '  ', '    ',
+  '=', '+', '-', '*', '/', '<', '>', '==', '!=', '<=', '>=', '&&', '||', '++', '--',
+]);
+
+/**
+ * 11-point discrete temperature grid for order-preserving calibration.
+ */
+export const TAU_GRID = Object.freeze([0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 2.5, 3.0, 4.0, 6.0, 8.0]);
+
+/**
+ * Balanced-ternary (-1) inhibitory repetition gate:
+ * - W_tok=16: penalty -2 * count, capped at -8 (exempting syntax delimiters)
+ * - W_ngram=32: 4-gram repeat penalty -4 * count, capped at -12
+ */
+export function applyInhibitoryGate(logits, recentIds, id2tok, { wTok = 16, wNgram = 32 } = {}) {
+  const n = recentIds.length;
+  if (n === 0) return logits;
+
+  // Token window counts
+  const tokStart = Math.max(0, n - wTok);
+  const tokCounts = new Map();
+  for (let i = tokStart; i < n; i += 1) {
+    const id = recentIds[i];
+    tokCounts.set(id, (tokCounts.get(id) || 0) + 1);
+  }
+  for (const [id, count] of tokCounts.entries()) {
+    if (id < 0 || id >= logits.length) continue;
+    const tokStr = id2tok ? String(id2tok[id] ?? '').trim() : '';
+    if (tokStr && SYNTAX_DELIMITERS.has(tokStr)) continue;
+    const penalty = Math.min(8, 2 * count);
+    logits[id] -= penalty;
+  }
+
+  // 4-gram window penalty: if last 3 tokens match an earlier 3-token prefix, penalize the following token
+  if (n >= 4) {
+    const ngStart = Math.max(0, n - wNgram);
+    const tail0 = recentIds[n - 3];
+    const tail1 = recentIds[n - 2];
+    const tail2 = recentIds[n - 1];
+    const nextCounts = new Map();
+    for (let i = ngStart; i <= n - 4; i += 1) {
+      if (recentIds[i] === tail0 && recentIds[i + 1] === tail1 && recentIds[i + 2] === tail2) {
+        const nxt = recentIds[i + 3];
+        nextCounts.set(nxt, (nextCounts.get(nxt) || 0) + 1);
+      }
+    }
+    for (const [id, count] of nextCounts.entries()) {
+      if (id < 0 || id >= logits.length) continue;
+      const penalty = Math.min(12, 4 * count);
+      logits[id] -= penalty;
+    }
+  }
+  return logits;
+}
+
+/**
+ * Discrete 4-scalar order-preserving calibration:
+ *   s0 = 0 (fixed), s1 in {0, 1, 2}, s2 in {0, 1, 2, 3}, tau in TAU_GRID [0.5 .. 8.0]
+ * Combines integer-bitshifted layer contributions and divides strictly by positive tau > 0,
+ * guaranteeing strict order preservation (a > b <=> a/tau > b/tau).
+ */
+export function applyDiscreteCalibration(l0Val, l1Val, l2Val, { s0 = 0, s1 = 0, s2 = 0, tau = 1.0 } = {}) {
+  if (s0 !== 0) throw new RangeError(`s0 must be 0, got ${s0}`);
+  if (!Number.isInteger(s1) || s1 < 0 || s1 > 2) throw new RangeError(`s1 must be in {0,1,2}, got ${s1}`);
+  if (!Number.isInteger(s2) || s2 < 0 || s2 > 3) throw new RangeError(`s2 must be in {0,1,2,3}, got ${s2}`);
+  if (!Number.isFinite(tau) || tau < 0.5 || tau > 8.0) throw new RangeError(`tau must be in [0.5, 8.0], got ${tau}`);
+  const combined = (l0Val * (1 << s0)) + (l1Val * (1 << s1)) + (l2Val * (1 << s2));
+  return combined / tau;
+}
+
+/**
+ * Multi-area routing multiplexer (isolated A0_CHAT, A1_C, A2_JSPY).
+ */
+export function routeAreaMux(prompt) {
+  const s = String(prompt || '').toLowerCase();
+  if (/\b(#include|int\s+main|printf|malloc|sizeof|struct\s+\w+|static\s+void|in\s+c\b|c11\b|c\s+program|quicksort\s+.*\bc\b)\b/.test(s)) {
+    return 'A1_C';
+  }
+  if (/\b(function\s+\w+|const\s+\w+|let\s+\w+|def\s+\w+|import\s+|console\.log|python|javascript|js\b|=>|return\s+)\b/.test(s)) {
+    return 'A2_JSPY';
+  }
+  return 'A0_CHAT';
+}

@@ -482,3 +482,123 @@ export class CanonicalNI2A2Pedler {
     };
   }
 }
+
+/**
+ * Per-area NI2A2 cortical configurations (strictly isolated; zero cross-area genesisMerge).
+ */
+export const AREA_CONFIGS = Object.freeze({
+  A0_CHAT: { code: 'A0', minL1: 4, minL2: 5, budget: 64, requireContentToken: true },
+  A1_C: { code: 'A1', minL1: 2, minL2: 3, budget: 96, requireContentToken: false },
+  A2_JSPY: { code: 'A2', minL1: 2, minL2: 3, budget: 96, requireContentToken: false },
+});
+
+const C_TYPE_KEYWORDS = new Set(['int', 'char', 'void', 'float', 'double', 'long', 'short', 'const', 'struct', 'unsigned', 'signed']);
+
+/**
+ * Syntax-typed shape4 distinguishing TYPE_PTR_STAR (e.g. `int *a`) from BIN_MUL_STAR (`a * b`),
+ * and `;` from `:` / `\n`.
+ */
+export function computeSyntaxTypedShape4(tokens) {
+  const n = tokens.length;
+  const win = tokens.slice(Math.max(0, n - 4));
+  const idMap = new Map();
+  let nextSlot = 0;
+  return win.map((tok, i) => {
+    const s = String(tok).trim();
+    if (s === '*') {
+      const prev = i > 0 ? String(win[i - 1]).trim() : '';
+      return C_TYPE_KEYWORDS.has(prev) ? 'TYPE_PTR_STAR' : 'BIN_MUL_STAR';
+    }
+    if (s === ';') return 'SEMI';
+    if (s === ':') return 'COLON';
+    if (tok === '\n' || s === '') return 'NL';
+    if (C_TYPE_KEYWORDS.has(s)) return `TY_${s}`;
+    if (!idMap.has(s)) idMap.set(s, `v${nextSlot++}`);
+    return idMap.get(s);
+  }).join('_');
+}
+
+/**
+ * Format an area-isolated operator key: A{0|1|2}:L{0|1|2}:{kind}:{hash}
+ */
+export function formatAreaOpKey(area, layer, kind, hash) {
+  const cfg = AREA_CONFIGS[area] || AREA_CONFIGS.A0_CHAT;
+  return `${cfg.code}:${layer}:${kind}:${hash}`;
+}
+
+/**
+ * Guard forbidding cross-area genesisMerge.
+ */
+export function canMergeAcrossAreas(opIdA, opIdB) {
+  const prefA = String(opIdA).split(':')[0];
+  const prefB = String(opIdB).split(':')[0];
+  return prefA === prefB;
+}
+
+/**
+ * Compute discrete confidence & Belnap B4 gate ({ T, N, B }):
+ *   B4 = N if (ellMax < 2) OR (C_ctx < 0.35) OR (M0 + 2*M1 + 4*M2 < 4) OR (H_norm > 0.72 && Delta12 < 0.12)
+ */
+export function computeDiscreteConfidence({
+  logits,
+  ellMax = 0,
+  cCtx = 0,
+  m0 = 0,
+  m1 = 0,
+  m2 = 0,
+  conflictCount = 0,
+  minEll = 2,
+  cCtxFloor = 0.35,
+  minSupport = 4,
+  hNormCeil = 0.72,
+  delta12Floor = 0.12,
+} = {}) {
+  const supportScore = m0 + 2 * m1 + 4 * m2;
+  let max1 = -Infinity;
+  let max2 = -Infinity;
+  let maxL = -Infinity;
+  const n = logits ? logits.length : 0;
+  for (let i = 0; i < n; i += 1) {
+    const v = logits[i];
+    if (v > maxL) maxL = v;
+    if (v > max1) { max2 = max1; max1 = v; }
+    else if (v > max2) { max2 = v; }
+  }
+  let sumE = 0;
+  let h = 0;
+  if (n > 1 && Number.isFinite(maxL)) {
+    const exps = new Float64Array(n);
+    for (let i = 0; i < n; i += 1) {
+      const e = Math.exp(Math.max(-40, logits[i] - maxL));
+      exps[i] = e;
+      sumE += e;
+    }
+    if (sumE > 0) {
+      for (let i = 0; i < n; i += 1) {
+        const p = exps[i] / sumE;
+        if (p > 1e-12) h -= p * Math.log(p);
+      }
+    }
+  }
+  const hNorm = n > 1 ? h / Math.log(n) : 0;
+  const p1 = sumE > 0 ? Math.exp(Math.max(-40, max1 - maxL)) / sumE : 0;
+  const p2 = sumE > 0 && Number.isFinite(max2) ? Math.exp(Math.max(-40, max2 - maxL)) / sumE : 0;
+  const delta12 = Math.max(0, p1 - p2);
+
+  if (conflictCount > 0 && delta12 < 0.05) {
+    return { b4: 'B', reason: 'CONFLICT_SPLIT', ellMax, cCtx, supportScore, hNorm: Number(hNorm.toFixed(4)), delta12: Number(delta12.toFixed(4)) };
+  }
+  if (ellMax < minEll) {
+    return { b4: 'N', reason: 'LOW_ELL_MAX', ellMax, cCtx, supportScore, hNorm: Number(hNorm.toFixed(4)), delta12: Number(delta12.toFixed(4)) };
+  }
+  if (cCtx < cCtxFloor) {
+    return { b4: 'N', reason: 'LOW_CTX_COVERAGE', ellMax, cCtx, supportScore, hNorm: Number(hNorm.toFixed(4)), delta12: Number(delta12.toFixed(4)) };
+  }
+  if (supportScore < minSupport) {
+    return { b4: 'N', reason: 'LOW_SUPPORT_SCORE', ellMax, cCtx, supportScore, hNorm: Number(hNorm.toFixed(4)), delta12: Number(delta12.toFixed(4)) };
+  }
+  if (hNorm > hNormCeil && delta12 < delta12Floor) {
+    return { b4: 'N', reason: 'HIGH_ENTROPY_LOW_MARGIN', ellMax, cCtx, supportScore, hNorm: Number(hNorm.toFixed(4)), delta12: Number(delta12.toFixed(4)) };
+  }
+  return { b4: 'T', reason: 'CONFIDENT', ellMax, cCtx, supportScore, hNorm: Number(hNorm.toFixed(4)), delta12: Number(delta12.toFixed(4)) };
+}

@@ -147,3 +147,69 @@ export function verifyFMonotonicity(prevSet, curSet) {
     missingEdges: missing,
   };
 }
+
+/**
+ * Append-only integrity verifier & sidecar index builder (.idx) for fast cold-tier lookups.
+ */
+export function verifyAppendOnlyIntegrity(coldStore) {
+  const seenIds = new Map();
+  let lastStep = -1;
+  let stepRegressions = 0;
+  for (let i = 0; i < coldStore.records.length; i += 1) {
+    const r = coldStore.records[i];
+    if (r.step < lastStep) stepRegressions += 1;
+    lastStep = r.step;
+    seenIds.set(r.edgeId, i);
+  }
+  return {
+    ok: stepRegressions === 0 && seenIds.size === coldStore.edgeIds.size,
+    recordCount: coldStore.records.length,
+    uniqueEdgeCount: coldStore.edgeIds.size,
+    stepRegressions,
+  };
+}
+
+/**
+ * Write a compact indexed cold-tier sidecar (.idx) alongside the JSONL cold store.
+ */
+export function writeColdTierIndex(coldStore, idxFilePath) {
+  const index = {};
+  for (let i = 0; i < coldStore.records.length; i += 1) {
+    index[coldStore.records[i].edgeId] = i;
+  }
+  fs.mkdirSync(path.dirname(path.resolve(idxFilePath)), { recursive: true });
+  fs.writeFileSync(idxFilePath, JSON.stringify({ schema: 'pedler_cold_idx_v1', count: coldStore.records.length, index }) + '\n', 'utf8');
+  return { idxFilePath, entryCount: Object.keys(index).length };
+}
+
+/**
+ * Packed typed-array hot-tier edge view for high-throughput (>100 tok/s) inference on large graphs.
+ */
+export class PackedHotEdges {
+  constructor(tokIds, weights) {
+    this.tokIds = tokIds instanceof Int32Array ? tokIds : Int32Array.from(tokIds);
+    this.weights = weights instanceof Int16Array ? weights : Int16Array.from(weights);
+    this.length = this.tokIds.length;
+  }
+
+  static fromMap(outMap) {
+    const toks = new Int32Array(outMap.size);
+    const ws = new Int16Array(outMap.size);
+    let i = 0;
+    for (const [tok, w] of outMap.entries()) {
+      toks[i] = tok;
+      ws[i] = w;
+      i += 1;
+    }
+    return new PackedHotEdges(toks, ws);
+  }
+
+  accumulate(outLogits, factor) {
+    for (let i = 0; i < this.length; i += 1) {
+      const tok = this.tokIds[i];
+      if (tok >= 0 && tok < outLogits.length) {
+        outLogits[tok] += factor * this.weights[i];
+      }
+    }
+  }
+}
