@@ -143,4 +143,41 @@ test('Step 5: Proposition 2.1 Genesis merge, entropy, safety adapter, honest byt
   assert.ok(measureObjectBytes({ a: new Int8Array(10), b: 'hello' }) > 20);
 });
 
+test('Step 6: Dual Gate (LOW_RAW_SIM floor, p=-1 LOW_RESONANCE repulsion, B4=B CONFLICT_SPLIT)', () => {
+  // 1. Positive inclination overflow blocked by maxRawSim < spawnThreshold
+  const pFloor = new PedlerV2({ dim: 8, seed: 101, temperature: 0.0001, spawnThreshold: 0.98 });
+  const r1 = pFloor.govern('function add(a, b) { return a + b; }');
+  assert.equal(r1.action, 'SPAWN');
+  pFloor.adapt('function add(a, b) { return a + b; }', { reward: 1, strength: 10.0 });
+  pFloor.resetCursor();
+  const r2 = pFloor.govern('function max2(a, b) { if (a > b) return a; return b; }');
+  assert.equal(r2.action, 'SPAWN');
+  assert.equal(r2.reason, 'LOW_RAW_SIM');
+  assert.notEqual(r2.state.id, r1.state.id);
+
+  // 2. Inhibitory repulsion (p = -1) still triggers LOW_RESONANCE even when raw sim = 1.0
+  const pRepel = new PedlerV2({ dim: 8, seed: 102, temperature: 0.0001, spawnThreshold: 0.5 });
+  const rA = pRepel.govern('alpha beta gamma');
+  assert.equal(rA.action, 'SPAWN');
+  pRepel.adapt('alpha beta gamma', { reward: -1, strength: 10.0 }); // effectiveInclination ~ -0.909 -> M ~ 0.091 < 0.5
+  pRepel.resetCursor();
+  const rB = pRepel.govern('alpha beta gamma');
+  assert.equal(rB.action, 'SPAWN');
+  assert.equal(rB.reason, 'LOW_RESONANCE');
+  assert.notEqual(rB.state.id, rA.state.id);
+
+  // 3. Conflict-triggered spawning (B_4 = B) with abstainOnConflict: true
+  const pConf = new PedlerV2({ dim: 8, seed: 103, temperature: 0.0001, spawnThreshold: 0.2, abstainOnConflict: true });
+  const rC1 = pConf.govern('delta epsilon');
+  assert.equal(rC1.action, 'SPAWN');
+  pConf.F.reinforce(rC1.edge.id, { reward: 1, delta: 3.0 });
+  pConf.F.reinforce(rC1.edge.id, { reward: -1, delta: 1.0 }); // conflictFlag = true, wPos > wNeg so M > 0.2
+  assert.equal(rC1.edge.conflictFlag, true);
+  pConf.resetCursor();
+  const rC2 = pConf.govern('delta epsilon');
+  assert.equal(rC2.action, 'SPAWN');
+  assert.equal(rC2.reason, 'CONFLICT_SPLIT');
+  assert.notEqual(rC2.state.id, rC1.state.id);
+});
+
 console.log(`ALL ${passed} INTEGRATION SUITES PASSED.`);

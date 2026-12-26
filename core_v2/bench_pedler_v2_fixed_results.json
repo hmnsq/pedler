@@ -1,19 +1,119 @@
 {
   "benchmarks": {
-    "cs_discrim_default_0.20": {
+    "pairwise_raw_entry_sim": {
+      "motifs": [
+        "add",
+        "factorial",
+        "max2",
+        "isEven",
+        "swap",
+        "sumArr"
+      ],
+      "trainVsTrain": {
+        "add": {
+          "add": 1,
+          "factorial": 0.887778,
+          "max2": 0.956597,
+          "isEven": 0.889297,
+          "swap": 0.857493,
+          "sumArr": 0.907243
+        },
+        "factorial": {
+          "add": 0.887778,
+          "factorial": 1,
+          "max2": 0.942953,
+          "isEven": 0.879632,
+          "swap": 0.744887,
+          "sumArr": 0.857628
+        },
+        "max2": {
+          "add": 0.956597,
+          "factorial": 0.942953,
+          "max2": 1,
+          "isEven": 0.895127,
+          "swap": 0.838165,
+          "sumArr": 0.912429
+        },
+        "isEven": {
+          "add": 0.889297,
+          "factorial": 0.879632,
+          "max2": 0.895127,
+          "isEven": 1,
+          "swap": 0.73657,
+          "sumArr": 0.847883
+        },
+        "swap": {
+          "add": 0.857493,
+          "factorial": 0.744887,
+          "max2": 0.838165,
+          "isEven": 0.73657,
+          "swap": 1,
+          "sumArr": 0.908132
+        },
+        "sumArr": {
+          "add": 0.907243,
+          "factorial": 0.857628,
+          "max2": 0.912429,
+          "isEven": 0.847883,
+          "swap": 0.908132,
+          "sumArr": 1
+        }
+      },
+      "trainVsParaphraseDiag": {
+        "add": 1,
+        "factorial": 1,
+        "max2": 1,
+        "isEven": 1,
+        "swap": 1,
+        "sumArr": 1
+      },
+      "offDiagonalRange": [
+        0.73657,
+        0.956597
+      ],
+      "paraphraseDiagonalRange": [
+        1,
+        1
+      ],
+      "strictSeparationWindow": [
+        0.956597,
+        1
+      ]
+    },
+    "cs_discrim_default_0.20_unsupervised": {
       "totalMotifs": 6,
+      "spawnThreshold": 0.2,
       "spawnsOnTrain": 1,
       "distinctTrainIds": 1,
+      "falseMergesOnTrain": 5,
+      "falseMergeRate": 0.8333,
       "anyRecallsOnParaphrase": 6,
       "exactIdRecallsOnParaphrase": 6,
       "discriminationPassed": false
     },
     "cs_discrim_strict_0.98": {
       "totalMotifs": 6,
-      "spawnsOnTrain": 1,
-      "distinctTrainIds": 1,
+      "spawnThreshold": 0.98,
+      "spawnsOnTrain": 6,
+      "distinctTrainIds": 6,
+      "falseMergesOnTrain": 0,
+      "falseMergeRate": 0,
       "anyRecallsOnParaphrase": 6,
       "exactIdRecallsOnParaphrase": 6,
+      "discriminationPassed": true
+    },
+    "cs_discrim_default_0_20_adaptive_repulsion": {
+      "totalMotifs": 6,
+      "spawnThreshold": 0.2,
+      "abstainOnConflict": true,
+      "spawnsOnTrain": 20,
+      "conflictSplits": 19,
+      "repulsionSplits": 0,
+      "collisionEventsResolved": 15,
+      "distinctTrainIds": 6,
+      "falseMergeRate": 0,
+      "anyRecallsOnParaphrase": 4,
+      "exactIdRecallsOnParaphrase": 3,
       "discriminationPassed": false
     },
     "godel_unique_and_trie": {
@@ -22,7 +122,7 @@
       "uniqueGodelKeys": 20000,
       "trueCollisions": 0,
       "decodeErrorsFirst500": 0,
-      "elapsedMs": 270.29,
+      "elapsedMs": 148.76,
       "trieUniqueKeys": 243,
       "trieNodes": 243,
       "trieTotalBytes": 36912

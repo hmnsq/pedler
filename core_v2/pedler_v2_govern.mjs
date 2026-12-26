@@ -201,11 +201,13 @@ export class AssociationGovernor {
       return { action: 'SPAWN', reason: 'NO_CANDIDATES', candidates: [], chosen: null };
     }
 
-    // Lateral inhibition across competing candidate paths
+    // Lateral inhibition across competing candidate paths + Dual Gate (maxRawSim & maxM)
     const zScores = new Array(candidates.length);
     let maxM = -Infinity;
+    let maxRawSim = -Infinity;
     for (let i = 0; i < candidates.length; i += 1) {
       if (candidates[i].M > maxM) maxM = candidates[i].M;
+      if (candidates[i].sim > maxRawSim) maxRawSim = candidates[i].sim;
       let sumOtherPos = 0;
       for (let j = 0; j < candidates.length; j += 1) {
         if (j === i) continue;
@@ -214,8 +216,14 @@ export class AssociationGovernor {
       zScores[i] = candidates[i].M - this.lambda * sumOtherPos;
     }
 
+    // Dual Gate (1): structural match floor prevents positive inclination stretching weak matches
+    if (maxRawSim < this.spawnThreshold) {
+      return { action: 'SPAWN', reason: 'LOW_RAW_SIM', candidates, chosen: null, zScores, maxRawSim, maxM };
+    }
+
+    // Dual Gate (2): resonance floor preserves inhibitory repulsion (p = -1)
     if (maxM < this.spawnThreshold) {
-      return { action: 'SPAWN', reason: 'LOW_RESONANCE', candidates, chosen: null, zScores };
+      return { action: 'SPAWN', reason: 'LOW_RESONANCE', candidates, chosen: null, zScores, maxRawSim, maxM };
     }
 
     const probs = softmax(zScores, temperature);
@@ -254,6 +262,7 @@ export class PedlerV2 {
     temperature = 0.5,
     lambda = 0.25,
     spawnThreshold = 0.15,
+    abstainOnConflict = false,
   } = {}) {
     this.dim = dim;
     this.area = area;
@@ -266,7 +275,7 @@ export class PedlerV2 {
     this.F = new InclinedEdgeStore({ kappa });
     this.U = new Map(); // canonicalKey -> descriptor
     this.G_sens = new SensoryGovernor({ area });
-    this.G_assoc = new AssociationGovernor({ mode, seed, temperature, lambda, spawnThreshold });
+    this.G_assoc = new AssociationGovernor({ mode, seed, temperature, lambda, spawnThreshold, abstainOnConflict });
     this.srBuffer = new SRPrecipitationBuffer(this.F);
 
     this.I = this.spawnNeuron({ id: 'I', kind: 'INITIAL', area, parentId: null });
