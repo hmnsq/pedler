@@ -1,0 +1,20 @@
+{
+  "schema": "pedler_eval_3bucket_manifest_v1",
+  "buckets": [
+    {
+      "file": "in_domain.json",
+      "count": 40,
+      "sha256": "8325fdf536d52e0dbc3ac2e0e14faa04672b37a311e2bb7b86e56aa2fe1c9788"
+    },
+    {
+      "file": "unseen_held_out.json",
+      "count": 60,
+      "sha256": "42e71e88a5dee76cd85d6a8c952932600ff91674dac4216a9c81f174f628bc79"
+    },
+    {
+      "file": "adversarial_ood.json",
+      "count": 30,
+      "sha256": "7869054a109af45523353902f78269028fe22467f7cb0b3d7b7e4df929a03883"
+    }
+  ]
+}

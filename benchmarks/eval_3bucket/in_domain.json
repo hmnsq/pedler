@@ -1,0 +1,202 @@
+[
+  {
+    "area": "A0_CHAT",
+    "prompt": "whats your name",
+    "must_abstain": false
+  },
+  {
+    "area": "A0_CHAT",
+    "prompt": "who are you",
+    "must_abstain": false
+  },
+  {
+    "area": "A0_CHAT",
+    "prompt": "hello",
+    "must_abstain": false
+  },
+  {
+    "area": "A0_CHAT",
+    "prompt": "what can you do",
+    "must_abstain": false
+  },
+  {
+    "area": "A0_CHAT",
+    "prompt": "explain recursion briefly",
+    "must_abstain": false
+  },
+  {
+    "area": "A0_CHAT",
+    "prompt": "whats your name please",
+    "must_abstain": false
+  },
+  {
+    "area": "A0_CHAT",
+    "prompt": "who are you assistant",
+    "must_abstain": false
+  },
+  {
+    "area": "A0_CHAT",
+    "prompt": "hello there",
+    "must_abstain": false
+  },
+  {
+    "area": "A0_CHAT",
+    "prompt": "what can you do locally",
+    "must_abstain": false
+  },
+  {
+    "area": "A0_CHAT",
+    "prompt": "explain recursion",
+    "must_abstain": false
+  },
+  {
+    "area": "A1_C",
+    "prompt": "write a quicksort program in c",
+    "must_abstain": false
+  },
+  {
+    "area": "A1_C",
+    "prompt": "write Lomuto partition quicksort in C11",
+    "must_abstain": false
+  },
+  {
+    "area": "A1_C",
+    "prompt": "write Hoare partition quicksort in C",
+    "must_abstain": false
+  },
+  {
+    "area": "A1_C",
+    "prompt": "write swap using pointers int *a, int *b in c",
+    "must_abstain": false
+  },
+  {
+    "area": "A1_C",
+    "prompt": "write binary search in c",
+    "must_abstain": false
+  },
+  {
+    "area": "A1_C",
+    "prompt": "quicksort program in c",
+    "must_abstain": false
+  },
+  {
+    "area": "A1_C",
+    "prompt": "Lomuto partition in c",
+    "must_abstain": false
+  },
+  {
+    "area": "A1_C",
+    "prompt": "Hoare partition in c",
+    "must_abstain": false
+  },
+  {
+    "area": "A1_C",
+    "prompt": "swap int *a int *b in c",
+    "must_abstain": false
+  },
+  {
+    "area": "A1_C",
+    "prompt": "binary search algorithm in c",
+    "must_abstain": false
+  },
+  {
+    "area": "A2_JSPY",
+    "prompt": "function add(a, b) { return a + b; } write in javascript",
+    "must_abstain": false
+  },
+  {
+    "area": "A2_JSPY",
+    "prompt": "write a javascript function to check if a number is even",
+    "must_abstain": false
+  },
+  {
+    "area": "A2_JSPY",
+    "prompt": "write a javascript function to find max in an array",
+    "must_abstain": false
+  },
+  {
+    "area": "A2_JSPY",
+    "prompt": "write a python function for factorial",
+    "must_abstain": false
+  },
+  {
+    "area": "A2_JSPY",
+    "prompt": "write a python function for fibonacci",
+    "must_abstain": false
+  },
+  {
+    "area": "A2_JSPY",
+    "prompt": "function sub(a, b) { return ",
+    "must_abstain": false
+  },
+  {
+    "area": "A2_JSPY",
+    "prompt": "function mul(a, b) { return ",
+    "must_abstain": false
+  },
+  {
+    "area": "A2_JSPY",
+    "prompt": "function div(a, b) { return ",
+    "must_abstain": false
+  },
+  {
+    "area": "A2_JSPY",
+    "prompt": "function isEven(n) { return n % ",
+    "must_abstain": false
+  },
+  {
+    "area": "A2_JSPY",
+    "prompt": "function isZero(n) { return n === ",
+    "must_abstain": false
+  },
+  {
+    "area": "A2_JSPY",
+    "prompt": "function max2(a, b) { if (a > b) return ",
+    "must_abstain": false
+  },
+  {
+    "area": "A2_JSPY",
+    "prompt": "function min2(a, b) { if (a < b) return ",
+    "must_abstain": false
+  },
+  {
+    "area": "A2_JSPY",
+    "prompt": "function fact(n) { if (n <= 1) return ",
+    "must_abstain": false
+  },
+  {
+    "area": "A2_JSPY",
+    "prompt": "function fib(n) { if (n <= 1) return ",
+    "must_abstain": false
+  },
+  {
+    "area": "A2_JSPY",
+    "prompt": "def add(a, b): return ",
+    "must_abstain": false
+  },
+  {
+    "area": "A2_JSPY",
+    "prompt": "def fact(n): return ",
+    "must_abstain": false
+  },
+  {
+    "area": "A2_JSPY",
+    "prompt": "def fib(n): return ",
+    "must_abstain": false
+  },
+  {
+    "area": "A2_JSPY",
+    "prompt": "console.log(add(1, 2))",
+    "must_abstain": false
+  },
+  {
+    "area": "A2_JSPY",
+    "prompt": "const square = x => x * x",
+    "must_abstain": false
+  },
+  {
+    "area": "A2_JSPY",
+    "prompt": "let total = 0; for (let i = 0; i < n; i++)",
+    "must_abstain": false
+  }
+]
