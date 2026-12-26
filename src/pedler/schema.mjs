@@ -158,7 +158,100 @@ export function validateDistilledGraphV1(obj) {
   };
 }
 
+const VALID_OPERATOR_KINDS = new Set(['ternary_linear', 'lag_binder', 'inhibitory_gate', 'routing_mux']);
+
+export function validateDistilledStatesV2(obj) {
+  const errors = [];
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
+    return { valid: false, schema: 'pedler_distilled_states_v2', errors: ['Root must be a JSON object'] };
+  }
+  if (obj.schema !== 'pedler_distilled_states_v2') {
+    errors.push(`schema must be 'pedler_distilled_states_v2', got ${JSON.stringify(obj.schema)}`);
+  }
+  if (!obj.areas || typeof obj.areas !== 'object') {
+    errors.push('areas object (L0, L1, L2) is required');
+  } else {
+    for (const area of ['L0', 'L1', 'L2']) {
+      if (!Array.isArray(obj.areas[area])) {
+        errors.push(`areas.${area} must be an array`);
+        continue;
+      }
+      for (let i = 0; i < obj.areas[area].length; i += 1) {
+        const n = obj.areas[area][i];
+        if (!n || typeof n.id !== 'string' || n.id.length === 0) {
+          errors.push(`areas.${area}[${i}].id must be non-empty string`);
+        }
+        if (!VALID_OPERATOR_KINDS.has(n.kind)) {
+          errors.push(`areas.${area}[${i}].kind '${n.kind}' not in closed operator basis`);
+        }
+        if (typeof n.temperature !== 'number' || n.temperature < 0) {
+          errors.push(`areas.${area}[${i}].temperature must be >= 0`);
+        }
+        if (n.polarity !== -1 && n.polarity !== 0 && n.polarity !== 1) {
+          errors.push(`areas.${area}[${i}].polarity must be balanced ternary {-1,0,+1}`);
+        }
+        if (errors.length > 20) break;
+      }
+    }
+  }
+  if (!obj.coldTier || typeof obj.coldTier !== 'object' || !isNonNegInt(obj.coldTier.uniqueEdges)) {
+    errors.push('coldTier.uniqueEdges non-negative integer is required');
+  }
+  if (!obj.stats || typeof obj.stats !== 'object') {
+    errors.push('stats object is required');
+  } else {
+    if (obj.stats.duplicatedWeightBytes !== 0) {
+      errors.push(`Invariant violation: stats.duplicatedWeightBytes must be 0, got ${obj.stats.duplicatedWeightBytes}`);
+    }
+    if (obj.stats.backpropOps !== 0) {
+      errors.push(`Invariant violation: stats.backpropOps must be 0, got ${obj.stats.backpropOps}`);
+    }
+    if (obj.stats.ggufForwardCalls !== 0) {
+      errors.push(`Invariant violation: stats.ggufForwardCalls must be 0, got ${obj.stats.ggufForwardCalls}`);
+    }
+  }
+  return {
+    valid: errors.length === 0,
+    schema: 'pedler_distilled_states_v2',
+    counts: {
+      L0: obj.areas && Array.isArray(obj.areas.L0) ? obj.areas.L0.length : 0,
+      L1: obj.areas && Array.isArray(obj.areas.L1) ? obj.areas.L1.length : 0,
+      L2: obj.areas && Array.isArray(obj.areas.L2) ? obj.areas.L2.length : 0,
+    },
+    errors,
+  };
+}
+
+export function validateDistilledGraphV2(obj) {
+  const errors = [];
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
+    return { valid: false, schema: 'pedler_distilled_graph_v2', errors: ['Root must be a JSON object'] };
+  }
+  if (obj.schema !== 'pedler_distilled_graph_v2') {
+    errors.push(`schema must be 'pedler_distilled_graph_v2', got ${JSON.stringify(obj.schema)}`);
+  }
+  if (obj.fMonotonicColdTier !== true) errors.push('fMonotonicColdTier must be true');
+  if (!obj.statesV2) {
+    errors.push('statesV2 payload is required');
+  } else {
+    const sub = validateDistilledStatesV2(obj.statesV2);
+    if (!sub.valid) {
+      for (const e of sub.errors) errors.push(`statesV2.${e}`);
+    }
+  }
+  if (obj.stats && (obj.stats.duplicatedWeightBytes !== 0 || obj.stats.backpropOps !== 0)) {
+    errors.push('Invariant violation: stats.duplicatedWeightBytes and backpropOps must both be 0');
+  }
+  return {
+    valid: errors.length === 0,
+    schema: 'pedler_distilled_graph_v2',
+    errors,
+  };
+}
+
 export function validateAnyPedlerArtifact(obj) {
+  if (obj && obj.schema === 'pedler_distilled_graph_v2') return validateDistilledGraphV2(obj);
+  if (obj && obj.schema === 'pedler_distilled_states_v2') return validateDistilledStatesV2(obj);
   if (obj && obj.schema === 'pedler_distilled_graph_v1') return validateDistilledGraphV1(obj);
   if (obj && obj.schema === 'pedler_distilled_states_v1') return validateDistilledStatesV1(obj);
   return {

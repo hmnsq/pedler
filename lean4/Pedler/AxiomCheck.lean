@@ -8,6 +8,7 @@ import Pedler.P3_CausalLogits
 import Pedler.P4_GenesisMerge
 import Pedler.P5_SrhtSimHash
 import Pedler.P6_DistillOnly
+import Pedler.P7_CanonicalNI2A2
 
 #print axioms Pedler.P1.gguf_embeds_in_pedler
 #print axioms Pedler.P1.pedler_strict_containment
@@ -28,3 +29,6 @@ import Pedler.P6_DistillOnly
 #print axioms Pedler.P6.distill_only_zero_teacher_zero_backprop
 #print axioms Pedler.P6.distill_only_teacher_independent
 #print axioms Pedler.P6.distill_only_deterministic_replay
+#print axioms Pedler.P7.ni2a2_hierarchy_deterministic_sound
+#print axioms Pedler.P7.cold_tier_demote_preserves_F
+#print axioms Pedler.P7.precipitation_zero_s_pre_forgetting

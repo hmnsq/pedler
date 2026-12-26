@@ -25,7 +25,7 @@ if echo "$AXIOM_OUT" | grep -E "sorryAx"; then
 fi
 echo "AXIOM CHECK PASSED: only standard Lean core axioms (or no axioms)."
 
-echo "=== BREAKING MUTANTS (ALL 6 MUST BE REJECTED) ==="
+echo "=== BREAKING MUTANTS (ALL 9 MUST BE REJECTED) ==="
 MUTANTS=(
   mutants/M1_Containment.lean
   mutants/M2_MonotonicL1.lean
@@ -33,6 +33,9 @@ MUTANTS=(
   mutants/M4_GenesisMerge.lean
   mutants/M5_SrhtSimHash.lean
   mutants/M6_DistillOnly.lean
+  mutants/M7a_OperatorStar.lean
+  mutants/M7b_ColdTierMonotonic.lean
+  mutants/M7c_HierarchyForgetting.lean
 )
 for m in "${MUTANTS[@]}"; do
   set +e
@@ -47,4 +50,4 @@ for m in "${MUTANTS[@]}"; do
   echo "[REJECTED OK (exit=$RC)] $m :: $FIRST_ERR"
 done
 
-echo "=== ALL 6 THEOREM MODULES COMPILED (0 sorry) AND ALL 6 MUTANTS REJECTED ==="
+echo "=== ALL 7 THEOREM MODULES COMPILED (0 sorry) AND ALL 9 MUTANTS REJECTED ==="

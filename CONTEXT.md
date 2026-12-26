@@ -284,3 +284,10 @@ Never use target drives as test destinations. Run `python3 dedupe_tool.py --help
 - **Workstream B Models (`models/`):** `pedler_ttt_d4.mjs`, `pedler_seq_s5.mjs`, `pedler_code_skel.mjs`, `pedler_distill_lm.mjs` (real Ollama `qwen2.5-coder:1.5b` teacher) with deterministic receipts in `receipts/`.
 - **Workstream C Tooling (`src/pedler/`):** `schema.mjs` (strict `pedler_distilled_{graph,states}_v1` validators + SHA-256 manifest emitter) and `cli.mjs` (`train-infer`, `distill`, `merge-genesis`, `eval-neg-control`, `inspect-graph`, `verify-invariants`; verified by `tests/test_pedler_cli.mjs`, 8/8 PASS).
 - **Pre-Wave-2 Freeze & Wave 2 Carbon Escalation:** `docs/GENESIS_MERGE_TRUTH_TABLE.md`, `docs/R12_HYBRID_SAMPLER_DECAY_SPEC.md`, `docs/CARBON_ESCALATION_PACKET_WAVE2.md`.
+
+- **Canonical NI2A2 Restoration (2026-12-27 IST):**
+  - Closure 1: `core_v2/pedler_v2_operator_star.mjs` (4-op closed basis `*`, `T -> 0+` determinism, Theorem 2.1 static GGUF embedding).
+  - Closure 2: `core_v2/pedler_v2_ni2a2.mjs` (`L0 -> L1 -> L2` Genesis MDL precipitation, `v2` schemas in `src/pedler/schema.mjs`).
+  - Closure 3: `core_v2/pedler_v2_cold_store.mjs` (append-only cold-tier paging preserving `F_0 ⊆ F_t ⊆ F_{t+1}`).
+  - Benchmark: `benchmarks/ni2a2_generalization_bench.mjs` → `receipts/ni2a2_generalization_bench.json` (real Ollama `qwen2.5-coder:1.5b`, `560` train / `120` unseen held-out steps; `top1=0.4167` vs Flat `r12` `0.3167`, `coverage=1.000` vs `0.767`, `MDL ratio=2.3657`, `S_pre forgetting=0.000`, `F-monotonic=true`, `meanDKL=4.7052` vs Flat `4.5122`).
+  - Lean 4: `lean4/Pedler/P7_CanonicalNI2A2.lean` (`P7a`/`P7b`/`P7c`, `21/21` jobs, `22` audited theorems, `0 sorry`, `9/9` mutants rejected).

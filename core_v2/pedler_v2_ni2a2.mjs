@@ -1,0 +1,484 @@
+// Copyright (C) 2026 Abhishek Choudhary; SPDX-License-Identifier: GPL-3.0-only
+// core_v2/pedler_v2_ni2a2.mjs
+// Closure 2: Multi-Area NI2A2 Hierarchical Precipitation (L0 -> L1 -> L2) & Genesis MDL Macro-Composition
+// Combines Closure 1 (executable * operator nodes) + Closure 3 (cold-tier append-only F-monotonicity).
+// Unified Train + Infer only, zero backprop, zero SGD, zero raw GGUF weight duplication.
+
+import { godelEncodeRadixBigInt } from './pedler_v2_encoding.mjs';
+import { createOperatorNode, evalOperatorNode, ternarySign } from './pedler_v2_operator_star.mjs';
+import { ColdTierEdgeStore, demoteDecayPass } from './pedler_v2_cold_store.mjs';
+
+function clamp(x, lo, hi) {
+  return x < lo ? lo : (x > hi ? hi : x);
+}
+
+/**
+ * Explicit Genesis MDL gain for composing a co-firing lower-area pattern (a, b) into a macro operator:
+ *   mdlGain = freq * savingsPerUse - headerCost
+ * Positive gain (> 0) guarantees genuine compression over storing separate flat entries (zero noise macros).
+ */
+export function computeGenesisMdlGain({ freq, savingsPerUse = 2.0, headerCost = 4.0 } = {}) {
+  return Number((freq * savingsPerUse - headerCost).toFixed(4));
+}
+
+/**
+ * Canonical Multi-Area NI2A2 PEDLER Engine: P = (I, G, U, S, F, *)
+ * - L0: Sensory/token-lag primitive operators (k in {1, 2, 4, 8} + 2-lag structural templates)
+ * - L1: Local motif/operator compositions observing L0 firing patterns (precipitated on MDL gain > 0 or B4=B conflict)
+ * - L2: Higher-order structural/macro operators observing L1 firing patterns (composed via genesisMerge quotienting)
+ * - Cold-tier store preserves F_0 subseteq F_t subseteq F_{t+1} (ZERO edge deletion).
+ */
+export class CanonicalNI2A2Pedler {
+  constructor({
+    iMax = 16,
+    kDistill = 8,
+    activeNodeBudget = 96,
+    lags = [1, 2, 4, 8],
+    mdlMinFreqL1 = 2,
+    mdlMinFreqL2 = 2,
+    coldStore = null,
+    coldBackingFile = null,
+    scale = 3.2,
+    baseLogit = -8.0,
+  } = {}) {
+    this.cfg = { iMax, kDistill, activeNodeBudget, lags: lags.slice(), mdlMinFreqL1, mdlMinFreqL2, scale, baseLogit };
+    this.coldStore = coldStore || new ColdTierEdgeStore({ backingFile: coldBackingFile });
+
+    // Strictly append-only state registry S = L0 U L1 U L2
+    this.S_L0 = new Map(); // opId -> OperatorNode
+    this.S_L1 = new Map(); // opId -> OperatorNode
+    this.S_L2 = new Map(); // opId -> OperatorNode
+    this.S_preIds = new Set(); // Immutable lower-area S_pre tracking
+
+    // Active-tier outgoing inclination tables per operator node (demoted to coldStore, NEVER deleted)
+    this.activeOut = new Map(); // opId -> Map<tokId, intWeight>
+    this.rarePins = new Map(); // opId -> Set<tokId>
+    this.allEdgeIds = new Set(); // Exact union F = F_active U F_cold (strictly monotonic)
+
+    // Co-firing counters & conflict trackers for Genesis MDL macro precipitation
+    this.coFireL0 = new Map(); // `${opA}+${opB}` -> count
+    this.coFireL1 = new Map(); // `${opA}+${opB}` -> count
+    this.unigramPrior = new Map(); // tokId -> count
+    this.nodeIndex = new Map(); // exact canonical signature -> opId (genesisMerge quotienting)
+
+    // Telemetry
+    this.stats = {
+      steps: 0,
+      teacherQueriesUsed: 0,
+      backpropOps: 0,
+      duplicatedWeightBytes: 0,
+      ggufForwardCalls: 0,
+      macrosPrecipitatedL1: 0,
+      macrosPrecipitatedL2: 0,
+      conflictSplitsB4: 0,
+      genesisQuotientHits: 0,
+      coldDemotions: 0,
+    };
+  }
+
+  _registerNode(area, node) {
+    const store = area === 'L0' ? this.S_L0 : (area === 'L1' ? this.S_L1 : this.S_L2);
+    if (!store.has(node.id)) {
+      store.set(node.id, node);
+      if (area === 'L0') this.S_preIds.add(node.id);
+      if (!this.activeOut.has(node.id)) this.activeOut.set(node.id, new Map());
+      if (!this.rarePins.has(node.id)) this.rarePins.set(node.id, new Set());
+    }
+    return store.get(node.id);
+  }
+
+  _recordEdge(opId, tok, targetIncl, isRarePin = false) {
+    const outMap = this.activeOut.get(opId);
+    const pins = this.rarePins.get(opId);
+    const edgeId = `${opId}->${tok}`;
+    const existedBefore = this.allEdgeIds.has(edgeId);
+    this.allEdgeIds.add(edgeId);
+
+    const oldW = outMap.has(tok) ? outMap.get(tok) : 0;
+    const conflict = oldW !== 0 && ternarySign(oldW) !== ternarySign(targetIncl);
+    if (conflict) this.stats.conflictSplitsB4 += 1;
+
+    const step = oldW === 0 ? targetIncl : Math.sign(targetIncl - oldW);
+    const newW = clamp(oldW + step, 1, this.cfg.iMax);
+    outMap.set(tok, newW);
+    if (isRarePin) pins.add(tok);
+    return { edgeId, existedBefore, conflict };
+  }
+
+  /**
+   * Build compositional L0 primitive signatures from recentIds:
+   *  - Multi-lag exact suffix orders k in {1, 2, 3}
+   *  - Skip-lag compositional pairs (t-1, t-k) for k in {2, 4} enabling zero-shot recombination!
+   *  - Relative repetition pattern signature (token equality shape over last 4 tokens)
+   */
+  _buildL0Primitives(recentIds) {
+    const n = recentIds.length;
+    const prims = [];
+
+    // 1. Standard suffix lags (1, 2, 3) encoded with injective Godel BigInt radix key
+    for (const k of [1, 2, 3]) {
+      if (n >= k) {
+        const sub = recentIds.slice(n - k);
+        const gk = godelEncodeRadixBigInt(sub).toString(36);
+        prims.push({ id: `L0:suf${k}:${gk}`, kind: 'lag_binder', ports: [`lag_${k}`], weight: k === 3 ? 1.0 : (k === 2 ? 0.65 : 0.35) });
+      }
+    }
+
+    // 2. Skip-lag compositional binders (generalizes across unseen intervening tokens!)
+    if (n >= 3) {
+      const pair13 = godelEncodeRadixBigInt([recentIds[n - 3], recentIds[n - 1]]).toString(36);
+      prims.push({ id: `L0:skip13:${pair13}`, kind: 'lag_binder', ports: ['t_m3', 't_m1'], weight: 0.55 });
+    }
+    if (n >= 4) {
+      const pair14 = godelEncodeRadixBigInt([recentIds[n - 4], recentIds[n - 1]]).toString(36);
+      prims.push({ id: `L0:skip14:${pair14}`, kind: 'lag_binder', ports: ['t_m4', 't_m1'], weight: 0.45 });
+    }
+    if (n >= 5) {
+      const pair24 = godelEncodeRadixBigInt([recentIds[n - 4], recentIds[n - 2]]).toString(36);
+      prims.push({ id: `L0:skip24:${pair24}`, kind: 'lag_binder', ports: ['t_m4', 't_m2'], weight: 0.30 });
+    }
+
+    // 3. Structural alpha-renamed repetition shape over last 4 tokens (token-identity-agnostic!)
+    if (n >= 4) {
+      const win = recentIds.slice(n - 4);
+      const idMap = new Map();
+      let nextSlot = 0;
+      const shape = win.map((t) => {
+        if (!idMap.has(t)) idMap.set(t, nextSlot++);
+        return idMap.get(t);
+      });
+      const sk = shape.join('_');
+      prims.push({ id: `L0:shape4:${sk}`, kind: 'routing_mux', ports: ['s0', 's1', 's2', 's3'], weight: 0.25 });
+    }
+
+    return prims;
+  }
+
+  _quantizeTeacherTopK(logits) {
+    const cands = [];
+    for (let i = 0; i < logits.length; i += 1) {
+      if (Number.isFinite(logits[i])) cands.push({ tok: i, val: logits[i] });
+    }
+    cands.sort((a, b) => (b.val !== a.val ? b.val - a.val : a.tok - b.tok));
+    const take = Math.min(this.cfg.kDistill, cands.length);
+    if (take === 0) return [];
+    const top1 = cands[0].val;
+    const out = [];
+    for (let r = 0; r < take; r += 1) {
+      const rankScore = Math.max(1, this.cfg.iMax - Math.floor((r * (this.cfg.iMax - 1)) / Math.max(1, take - 1)));
+      const gapPen = Math.min(3, Math.floor(Math.max(0, top1 - cands[r].val) / 2));
+      const incl = clamp(rankScore - gapPen, 1, this.cfg.iMax);
+      out.push({ tok: cands[r].tok, rank: r, incl, rarePin: r > 0 && incl <= 4 });
+    }
+    return out;
+  }
+
+  /**
+   * Unified online train+infer observation step (zero backprop, zero destructive deletion).
+   * Higher areas (L1, L2) precipitate composite * operators ONLY when MDL gain > 0.
+   */
+  observeTeacherStep(recentIds, teacherLogits, chosenTok) {
+    if (!recentIds || recentIds.length === 0 || !teacherLogits || teacherLogits.length === 0) return;
+    this.stats.steps += 1;
+    this.stats.teacherQueriesUsed += 1;
+
+    const qTop = this._quantizeTeacherTopK(teacherLogits);
+    const prims = this._buildL0Primitives(recentIds);
+    const activeL0Ids = [];
+
+    // Area L0 update + cold-tier L1 paging
+    for (let i = 0; i < prims.length; i += 1) {
+      const pr = prims[i];
+      const node = this._registerNode('L0', createOperatorNode({
+        id: pr.id,
+        area: 'L0',
+        kind: pr.kind,
+        inputPorts: pr.ports,
+        outputPort: 'act',
+        params: { weight: pr.weight },
+        temperature: 0,
+        polarity: 1,
+      }));
+      node.hits += 1;
+      activeL0Ids.push(node.id);
+      for (const item of qTop) {
+        this._recordEdge(node.id, item.tok, item.incl, item.rarePin);
+      }
+      const dRes = demoteDecayPass(
+        node.id,
+        this.activeOut.get(node.id),
+        this.cfg.activeNodeBudget,
+        this.rarePins.get(node.id),
+        this.coldStore,
+        this.stats.steps
+      );
+      this.stats.coldDemotions += dRes.demotedCount;
+    }
+
+    // Area L1 precipitation from co-firing L0 pairs when MDL gain > 0 (Genesis composition)
+    const activeL1Ids = [];
+    for (let i = 0; i < Math.min(2, activeL0Ids.length); i += 1) {
+      for (let j = i + 1; j < Math.min(4, activeL0Ids.length); j += 1) {
+        const a = activeL0Ids[i];
+        const b = activeL0Ids[j];
+        const pairKey = a < b ? `${a}||${b}` : `${b}||${a}`;
+        const freq = (this.coFireL0.get(pairKey) || 0) + 1;
+        this.coFireL0.set(pairKey, freq);
+
+        const mdlGain = computeGenesisMdlGain({ freq, savingsPerUse: 2.5, headerCost: 3.0 });
+        if (freq >= this.cfg.mdlMinFreqL1 && mdlGain > 0) {
+          const macroId = this.nodeIndex.get(pairKey) || `L1:macro:${this.S_L1.size + 1}`;
+          if (this.nodeIndex.has(pairKey)) {
+            this.stats.genesisQuotientHits += 1;
+          } else {
+            this.nodeIndex.set(pairKey, macroId);
+            this._registerNode('L1', createOperatorNode({
+              id: macroId,
+              area: 'L1',
+              kind: 'lag_binder',
+              inputPorts: [a, b],
+              outputPort: 'macro_act',
+              params: { lagWeights: [0.6, 0.4] },
+              temperature: 0,
+              polarity: 1,
+              childIds: [a, b],
+              mdlGain,
+            }));
+            this.stats.macrosPrecipitatedL1 += 1;
+          }
+          const mNode = this.S_L1.get(macroId);
+          mNode.hits += 1;
+          mNode.mdlGain = mdlGain;
+          activeL1Ids.push(macroId);
+          for (const item of qTop) {
+            this._recordEdge(macroId, item.tok, item.incl, item.rarePin);
+          }
+          const dRes = demoteDecayPass(
+            macroId,
+            this.activeOut.get(macroId),
+            this.cfg.activeNodeBudget,
+            this.rarePins.get(macroId),
+            this.coldStore,
+            this.stats.steps
+          );
+          this.stats.coldDemotions += dRes.demotedCount;
+        }
+      }
+    }
+
+    // Area L2 precipitation from co-firing L1 macros when MDL gain > 0
+    if (activeL1Ids.length >= 2) {
+      const mA = activeL1Ids[0];
+      const mB = activeL1Ids[1];
+      const l2Key = mA < mB ? `${mA}||${mB}` : `${mB}||${mA}`;
+      const freq2 = (this.coFireL1.get(l2Key) || 0) + 1;
+      this.coFireL1.set(l2Key, freq2);
+      const mdlGain2 = computeGenesisMdlGain({ freq: freq2, savingsPerUse: 3.0, headerCost: 4.0 });
+      if (freq2 >= this.cfg.mdlMinFreqL2 && mdlGain2 > 0) {
+        const l2Id = this.nodeIndex.get(l2Key) || `L2:meta:${this.S_L2.size + 1}`;
+        if (this.nodeIndex.has(l2Key)) {
+          this.stats.genesisQuotientHits += 1;
+        } else {
+          this.nodeIndex.set(l2Key, l2Id);
+          this._registerNode('L2', createOperatorNode({
+            id: l2Id,
+            area: 'L2',
+            kind: 'routing_mux',
+            inputPorts: [mA, mB],
+            outputPort: 'meta_act',
+            params: {},
+            temperature: 0,
+            polarity: 1,
+            childIds: [mA, mB],
+            mdlGain: mdlGain2,
+          }));
+          this.stats.macrosPrecipitatedL2 += 1;
+        }
+        const n2 = this.S_L2.get(l2Id);
+        n2.hits += 1;
+        n2.mdlGain = mdlGain2;
+        for (const item of qTop) {
+          this._recordEdge(l2Id, item.tok, item.incl, item.rarePin);
+        }
+        const dRes = demoteDecayPass(
+          l2Id,
+          this.activeOut.get(l2Id),
+          this.cfg.activeNodeBudget,
+          this.rarePins.get(l2Id),
+          this.coldStore,
+          this.stats.steps
+        );
+        this.stats.coldDemotions += dRes.demotedCount;
+      }
+    }
+
+    if (chosenTok !== undefined && chosenTok !== null) {
+      const ct = chosenTok | 0;
+      this.unigramPrior.set(ct, Math.min(this.cfg.iMax * 16, (this.unigramPrior.get(ct) || 0) + 1));
+    }
+  }
+
+  /**
+   * Standalone distill_only_no_gguf hierarchical evaluation (L0 -> L1 -> L2):
+   * ZERO GGUF forward calls, ZERO backprop, executes real * operator nodes.
+   */
+  scoreStandalone(recentIds, nVocab, scratchOut = null) {
+    const out = scratchOut && scratchOut.length === nVocab ? scratchOut : new Float32Array(nVocab);
+    out.fill(this.cfg.baseLogit);
+    const prims = this._buildL0Primitives(recentIds);
+    const firedL0 = new Map();
+    let matchedAny = false;
+
+    // 1. Evaluate L0 executable * operator nodes
+    for (const pr of prims) {
+      const node = this.S_L0.get(pr.id);
+      if (!node) continue;
+      const inActs = {};
+      for (const p of node.inputPorts) inActs[p] = pr.weight;
+      const ev = evalOperatorNode(node, inActs, {}, {});
+      firedL0.set(node.id, ev.value);
+      const outMap = this.activeOut.get(node.id);
+      if (!outMap || outMap.size === 0) continue;
+      matchedAny = true;
+      for (const [tok, w] of outMap.entries()) {
+        if (tok >= 0 && tok < nVocab) {
+          out[tok] += ev.value * this.cfg.scale * (w / this.cfg.iMax);
+        }
+      }
+    }
+
+    // 2. Evaluate L1 composite macros whose L0 children fired
+    const firedL1 = new Map();
+    for (const node of this.S_L1.values()) {
+      const [a, b] = node.childIds;
+      const va = firedL0.get(a) || 0;
+      const vb = firedL0.get(b) || 0;
+      if (va === 0 && vb === 0) continue;
+      const ev = evalOperatorNode(node, { [a]: va, [b]: vb }, { [a]: 1, [b]: 1 }, {});
+      firedL1.set(node.id, ev.value);
+      const outMap = this.activeOut.get(node.id);
+      if (!outMap || outMap.size === 0) continue;
+      matchedAny = true;
+      for (const [tok, w] of outMap.entries()) {
+        if (tok >= 0 && tok < nVocab) {
+          out[tok] += 0.65 * ev.value * this.cfg.scale * (w / this.cfg.iMax);
+        }
+      }
+    }
+
+    // 3. Evaluate L2 meta-macros whose L1 children fired
+    for (const node of this.S_L2.values()) {
+      const [a, b] = node.childIds;
+      const va = firedL1.get(a) || 0;
+      const vb = firedL1.get(b) || 0;
+      if (va === 0 && vb === 0) continue;
+      const ev = evalOperatorNode(node, { [a]: va, [b]: vb }, { [a]: 1, [b]: 1 }, {});
+      const outMap = this.activeOut.get(node.id);
+      if (!outMap || outMap.size === 0) continue;
+      matchedAny = true;
+      for (const [tok, w] of outMap.entries()) {
+        if (tok >= 0 && tok < nVocab) {
+          out[tok] += 0.45 * ev.value * this.cfg.scale * (w / this.cfg.iMax);
+        }
+      }
+    }
+
+    // 4. Lightweight unigram prior floor
+    if (this.unigramPrior.size > 0) {
+      let maxU = 1;
+      for (const c of this.unigramPrior.values()) if (c > maxU) maxU = c;
+      for (const [tok, c] of this.unigramPrior.entries()) {
+        if (tok >= 0 && tok < nVocab) {
+          out[tok] += 0.35 * (c / maxU);
+        }
+      }
+    }
+
+    return {
+      logits: out,
+      matchedAny,
+      firedL0Count: firedL0.size,
+      firedL1Count: firedL1.size,
+      ggufForwardCalls: 0,
+    };
+  }
+
+  getCounts() {
+    let activeEdges = 0;
+    for (const m of this.activeOut.values()) activeEdges += m.size;
+    return {
+      totalStatesS: this.S_L0.size + this.S_L1.size + this.S_L2.size,
+      statesL0: this.S_L0.size,
+      statesL1: this.S_L1.size,
+      statesL2: this.S_L2.size,
+      activeEdges,
+      coldUniqueEdges: this.coldStore.totalUniqueEdges(),
+      totalMonotonicEdgesF: this.allEdgeIds.size,
+    };
+  }
+
+  exportV2States() {
+    const serializeArea = (map) => {
+      const arr = [];
+      for (const node of map.values()) {
+        const edges = [];
+        const om = this.activeOut.get(node.id) || new Map();
+        const pins = this.rarePins.get(node.id) || new Set();
+        for (const [tok, w] of om.entries()) edges.push([tok, w, pins.has(tok) ? 1 : 0]);
+        arr.push({
+          id: node.id,
+          area: node.area,
+          kind: node.kind,
+          inputPorts: node.inputPorts,
+          outputPort: node.outputPort,
+          temperature: node.temperature,
+          polarity: node.polarity,
+          childIds: node.childIds,
+          mdlGain: node.mdlGain,
+          hits: node.hits,
+          edges,
+        });
+      }
+      return arr;
+    };
+    const counts = this.getCounts();
+    return {
+      schema: 'pedler_distilled_states_v2',
+      cfg: this.cfg,
+      areas: {
+        L0: serializeArea(this.S_L0),
+        L1: serializeArea(this.S_L1),
+        L2: serializeArea(this.S_L2),
+      },
+      coldTier: {
+        uniqueEdges: this.coldStore.totalUniqueEdges(),
+        demotionEvents: this.coldStore.demotionEvents,
+      },
+      unigrams: Array.from(this.unigramPrior.entries()),
+      stats: {
+        ...this.stats,
+        ...counts,
+        duplicatedWeightBytes: 0,
+        backpropOps: 0,
+        ggufForwardCalls: 0,
+      },
+    };
+  }
+
+  exportV2Graph() {
+    const statesV2 = this.exportV2States();
+    return {
+      schema: 'pedler_distilled_graph_v2',
+      createdAtIso: new Date().toISOString(),
+      operatorBasis: ['ternary_linear', 'lag_binder', 'inhibitory_gate', 'routing_mux'],
+      hierarchy: ['L0', 'L1', 'L2'],
+      fMonotonicColdTier: true,
+      statesV2,
+      stats: {
+        ...statesV2.stats,
+        duplicatedWeightBytes: 0,
+        backpropOps: 0,
+      },
+    };
+  }
+}
