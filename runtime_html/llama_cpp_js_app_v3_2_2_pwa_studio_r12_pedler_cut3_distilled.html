@@ -43022,32 +43022,131 @@ void main() {
     );
   }
 
-  // DA-D-10: Measured ArrayBuffer overlap check (not hardcoded 0)
+  // DA-D-10: Hardened recursive ArrayBuffer / TypedArray reachability & copy check
+  // Scans both deltaS nodes and top-level substrate properties (and nested Map/Set/Array/Object graphs),
+  // detecting aliased teacher ArrayBuffers, byte-identical copied teacher weight buffers, and _rawWeightCopy payloads.
   PedlerCut1Substrate.prototype.measureDuplicatedWeightBytes = function () {
     var modelBufs = new WeakSet();
+    var teacherViews = [];
     var m = this.model;
     if (m && m.tensors) {
-      var visit = function (t) {
+      var visitTensor = function (t) {
         if (t && t.data && t.data.buffer && typeof t.data.buffer === 'object') {
           modelBufs.add(t.data.buffer);
+          if (t.data.byteLength >= 64) {
+            teacherViews.push(new Uint8Array(t.data.buffer, t.data.byteOffset || 0, t.data.byteLength));
+          }
         }
       };
-      visit(m.tensors.tokenEmbd);
-      visit(m.tensors.outputNorm);
-      visit(m.tensors.output);
+      visitTensor(m.tensors.tokenEmbd);
+      visitTensor(m.tensors.outputNorm);
+      visitTensor(m.tensors.output);
       var layers = m.tensors.layers || [];
       for (var i = 0; i < layers.length; i++) {
         var l = layers[i] || {};
-        visit(l.attnNorm); visit(l.wq); visit(l.wk); visit(l.wv); visit(l.wo);
-        visit(l.ffnNorm); visit(l.wGate); visit(l.wUp); visit(l.wDown);
+        visitTensor(l.attnNorm); visitTensor(l.wq); visitTensor(l.wk); visitTensor(l.wv); visitTensor(l.wo);
+        visitTensor(l.ffnNorm); visitTensor(l.wGate); visitTensor(l.wUp); visitTensor(l.wDown);
       }
     }
-    var dupBytes = 0;
-    this.deltaS.forEach(function (node) {
-      if (node && node._rawWeightCopy && node._rawWeightCopy.byteLength) {
-        dupBytes += node._rawWeightCopy.byteLength;
+
+    var matchesTeacherBytes = function (u8) {
+      if (!u8 || u8.byteLength < 64 || teacherViews.length === 0) return false;
+      for (var ti = 0; ti < teacherViews.length; ti++) {
+        var tv = teacherViews[ti];
+        if (tv.byteLength !== u8.byteLength) continue;
+        if (tv[0] !== u8[0] || tv[tv.byteLength - 1] !== u8[u8.byteLength - 1] || tv[tv.byteLength >> 1] !== u8[u8.byteLength >> 1]) {
+          continue;
+        }
+        var same = true;
+        for (var bi = 0; bi < tv.byteLength; bi++) {
+          if (tv[bi] !== u8[bi]) { same = false; break; }
+        }
+        if (same) return true;
       }
-    });
+      return false;
+    };
+
+    var dupBytes = 0;
+    var visited = new WeakSet();
+    var countedBufs = new WeakSet();
+    var skipTopKeys = { model: true, ggufData: true, _origForward: true, _srhtPlan: true };
+
+    var inspectBuffer = function (buf, viewByteOffset, viewByteLen, isExplicitCopy) {
+      if (!buf || typeof buf !== 'object') return;
+      var len = viewByteLen || buf.byteLength || 0;
+      if (len <= 0) return;
+      if (isExplicitCopy) {
+        if (!countedBufs.has(buf)) {
+          countedBufs.add(buf);
+          dupBytes += len;
+        }
+        return;
+      }
+      if (modelBufs.has(buf)) {
+        if (!countedBufs.has(buf)) {
+          countedBufs.add(buf);
+          dupBytes += len;
+        }
+        return;
+      }
+      if (len >= 64 && !countedBufs.has(buf)) {
+        var u8 = new Uint8Array(buf, viewByteOffset || 0, len);
+        if (matchesTeacherBytes(u8)) {
+          countedBufs.add(buf);
+          dupBytes += len;
+        }
+      }
+    };
+
+    var walk = function (obj, depth) {
+      if (!obj || typeof obj !== 'object' || depth > 8) return;
+      if (obj === m || obj === selfRef.ggufData) return;
+      if (obj instanceof ArrayBuffer) {
+        inspectBuffer(obj, 0, obj.byteLength, false);
+        return;
+      }
+      if (ArrayBuffer.isView(obj)) {
+        inspectBuffer(obj.buffer, obj.byteOffset, obj.byteLength, false);
+        return;
+      }
+      if (visited.has(obj)) return;
+      visited.add(obj);
+
+      if (obj instanceof Map) {
+        obj.forEach(function (v) { walk(v, depth + 1); });
+        return;
+      }
+      if (obj instanceof Set) {
+        obj.forEach(function (v) { walk(v, depth + 1); });
+        return;
+      }
+      if (Array.isArray(obj)) {
+        for (var ai = 0; ai < obj.length; ai++) walk(obj[ai], depth + 1);
+        return;
+      }
+
+      var keys = Object.keys(obj);
+      for (var ki = 0; ki < keys.length; ki++) {
+        var k = keys[ki];
+        if (depth === 0 && skipTopKeys[k]) continue;
+        var val = obj[k];
+        if (!val || typeof val !== 'object') continue;
+        if (k === '_rawWeightCopy') {
+          if (val instanceof ArrayBuffer) {
+            inspectBuffer(val, 0, val.byteLength, true);
+          } else if (ArrayBuffer.isView(val)) {
+            inspectBuffer(val.buffer, val.byteOffset, val.byteLength, true);
+          } else if (typeof val.byteLength === 'number' && val.byteLength > 0) {
+            dupBytes += val.byteLength;
+          }
+          continue;
+        }
+        walk(val, depth + 1);
+      }
+    };
+
+    var selfRef = this;
+    walk(this, 0);
     this.stats.duplicatedWeightBytes = dupBytes;
     return dupBytes;
   };

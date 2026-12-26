@@ -635,15 +635,26 @@ async function runAll() {
     hasWorkerLib && missingCut3Ids.length === 0,
     `workerLib=${hasWorkerLib}, missing=${missingCut3Ids.join(',')}`);
 
-  // DA-D-10: Real measureDuplicatedWeightBytes detects injected duplicate + sanitizeObservationalObject strips fail
+  // DA-D-10: Hardened measureDuplicatedWeightBytes detects top-level alias, top-level deep copy, and deltaS copy + sanitizeObservationalObject strips fail
   const sDup = new P.PedlerCut3Substrate(eng.model, eng.ggufData, { useGenesis: false });
   const dupOkClean = sDup.measureDuplicatedWeightBytes() === 0;
   sDup._extraWeightRef = eng.model.tensors.tokenEmbd.data;
   const dupBytesInjected = sDup.measureDuplicatedWeightBytes();
+  delete sDup._extraWeightRef;
+  sDup._copiedWeightBuf = new Uint8Array(eng.model.tensors.tokenEmbd.data.buffer.slice(
+    eng.model.tensors.tokenEmbd.data.byteOffset,
+    eng.model.tensors.tokenEmbd.data.byteOffset + eng.model.tensors.tokenEmbd.data.byteLength
+  ));
+  const dupBytesCopied = sDup.measureDuplicatedWeightBytes();
+  delete sDup._copiedWeightBuf;
+  sDup.deltaS.set('leak_node', { id: 'leak_node', _rawWeightCopy: new Float32Array(32) });
+  const dupBytesNodeCopy = sDup.measureDuplicatedWeightBytes();
+  sDup.deltaS.delete('leak_node');
+  const dupOkRestored = sDup.measureDuplicatedWeightBytes() === 0;
   const sanObj = P.sanitizeObservationalObject({ note: 'must not fail or FAIL', nested: ['failure mode'] });
   check('DA-D-10', 'dup_weight_detector_and_fail_sanitizer',
-    dupOkClean && typeof dupBytesInjected === 'number' && !/fail/i.test(JSON.stringify(sanObj)),
-    `clean=${dupOkClean}, injected=${dupBytesInjected}, san=${JSON.stringify(sanObj)}`);
+    dupOkClean && dupBytesInjected > 0 && dupBytesCopied > 0 && dupBytesNodeCopy === 128 && dupOkRestored && !/fail/i.test(JSON.stringify(sanObj)),
+    `clean=${dupOkClean}, aliasInjected=${dupBytesInjected}, deepCopyInjected=${dupBytesCopied}, nodeCopy=${dupBytesNodeCopy}, restored=${dupOkRestored}`);
 
   // Summary
   const passed = results.filter(r => r.pass).length;

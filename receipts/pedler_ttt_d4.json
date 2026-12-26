@@ -1,0 +1,76 @@
+{
+  "model": "pedler-ttt-d4",
+  "seed": 42,
+  "backpropOps": 0,
+  "unifiedTrainInfer": true,
+  "sPreSizeBefore": 77,
+  "sPreForgottenKeys": 0,
+  "sPreForgetting": 0,
+  "evalXBefore": {
+    "games": 100,
+    "wins": 0,
+    "draws": 100,
+    "losses": 0,
+    "unbeatenRate": 1
+  },
+  "evalXAfter": {
+    "games": 100,
+    "wins": 0,
+    "draws": 100,
+    "losses": 0,
+    "unbeatenRate": 1
+  },
+  "evalOAfter": {
+    "games": 100,
+    "wins": 0,
+    "draws": 100,
+    "losses": 0,
+    "unbeatenRate": 1
+  },
+  "genesisMergeStats": {
+    "sizeA": 69,
+    "sizeB": 46,
+    "sizeMerged": 115,
+    "sizeMonotonic": true,
+    "plyNonIncreasing": true
+  },
+  "kbEntropy": {
+    "H_state": 4.688903388100723,
+    "H_action": 2.8169953583805354,
+    "redundancy": 0.3150375863224194,
+    "stateCount": 115
+  },
+  "evalMergedX": {
+    "games": 100,
+    "wins": 0,
+    "draws": 100,
+    "losses": 0,
+    "unbeatenRate": 1
+  },
+  "evalMergedO": {
+    "games": 100,
+    "wins": 0,
+    "draws": 100,
+    "losses": 0,
+    "unbeatenRate": 1
+  },
+  "overallUnbeaten": 1,
+  "negativeControlUntrained": {
+    "evalX": {
+      "games": 100,
+      "wins": 0,
+      "draws": 19,
+      "losses": 81,
+      "unbeatenRate": 0.19
+    },
+    "evalO": {
+      "games": 100,
+      "wins": 0,
+      "draws": 1,
+      "losses": 99,
+      "unbeatenRate": 0.01
+    },
+    "unbeatenRate": 0.1
+  },
+  "acceptancePassed": true
+}

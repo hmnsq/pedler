@@ -1,0 +1,18 @@
+{
+  "model": "pedler-code-skel",
+  "seed": 101,
+  "spawnThreshold": 0.98,
+  "abstainOnConflict": true,
+  "backpropOps": 0,
+  "unifiedTrainInfer": true,
+  "totalMotifs": 8,
+  "spawnsOnTrain": 8,
+  "distinctTrainIds": 8,
+  "falseMergesOnTrain": 0,
+  "falseMergeRate": 0,
+  "anyRecallsOnParaphrase": 8,
+  "exactIdRecallsOnParaphrase": 8,
+  "negativeControlsTested": 2,
+  "negativeControlFalseRecalls": 0,
+  "discriminationPassed": true
+}
