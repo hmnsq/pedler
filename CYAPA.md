@@ -156,3 +156,10 @@ Owner-rated severity: **high** `[ARE: degree=high; register=emphatic; languages=
 
 1. **Failure:** Step 5 (`606ba86`) uploaded receipts, specs, `SymbolMap.md`, and `step4_lean4_verification.log` to `hunter_punter_return_20261226/`, but did not upload the actual source code or Lean 4 `.lean` files from `/home/ac/agy/pedler`, creating a DA blocker for independent inspection by Kotwal (who can only read Drive folders).
 2. **Correction:** Created clean `git archive --format=zip -o /tmp/pedler_hunter_punter_return_code_20261226.zip HEAD` (`606ba86`, `117` entries, `966,926` B, SHA-256 `0e94571806dc13548625d37ded5bc335957424f8a3b19c6dfd23a322adca6091`, zero `.git/`/`tmp/`/`.lake/`), uploaded and SHA-256 read-back verified it to `hunter_punter_return_20261226/`, appended its digest to `SHA256SUMS_RETURN_20261226.txt` (`12/12` subfolder files `: OK`), and filed SAP-v2 addendum cassette `CASSETTE-LIGHTRED-20261227-0250IST-HUNTER-PUNTER-TO-KOTWAL-PEDLER-CODE-ARCHIVE-001` in both Drive folders.
+
+## CYA-047 — Answered a PEDLER test prompt directly instead of staying on the launcher ask
+
+Owner-rated severity: **high** `[ARE: degree=high; register=profane; languages=hi,ur,en; target=assistant]`.
+
+1. **Failure:** When the owner wrote `write a quicksort program in c` immediately after asking for a simple PEDLER prompt-response command, the assistant generated a C quicksort directly instead of recognizing the owner wanted a single PEDLER launch command and honest capability assessment.
+2. **Correction:** Provided the single exact command (`/home/ac/.vscode-server/bin/2c33b50b16c472efe58357d1d2a8a5414bc23fbf/node /home/ac/agy/pedler/src/pedler/infer.mjs --interactive`) with zero bluffing: the current 663 KB artifact (`pedler_infer_ready_1_5b.json`) was only distilled on 28 short JS function prefixes (560 tokens) and cannot produce C quicksort. Included this limitation verbatim in the full status cassette to Kotwal.
