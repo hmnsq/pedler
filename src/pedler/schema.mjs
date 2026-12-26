@@ -165,8 +165,8 @@ export function validateDistilledStatesV2(obj) {
   if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
     return { valid: false, schema: 'pedler_distilled_states_v2', errors: ['Root must be a JSON object'] };
   }
-  if (obj.schema !== 'pedler_distilled_states_v2') {
-    errors.push(`schema must be 'pedler_distilled_states_v2', got ${JSON.stringify(obj.schema)}`);
+  if (obj.schema !== 'pedler_distilled_states_v2' && obj.schema !== 'pedler_distilled_states_v2.1') {
+    errors.push(`schema must be 'pedler_distilled_states_v2' or 'pedler_distilled_states_v2.1', got ${JSON.stringify(obj.schema)}`);
   }
   if (!obj.areas || typeof obj.areas !== 'object') {
     errors.push('areas object (L0, L1, L2) is required');
@@ -210,15 +210,91 @@ export function validateDistilledStatesV2(obj) {
       errors.push(`Invariant violation: stats.ggufForwardCalls must be 0, got ${obj.stats.ggufForwardCalls}`);
     }
   }
+  // Optional v2.1 blocks: gating, calibration, routing (reject shadow float master weights or non-integer calibration tables)
+  if (obj.shadowFloatWeights !== undefined || obj.floatMasterWeights !== undefined) {
+    errors.push('Invariant violation: shadow float master weights are forbidden');
+  }
+  if (obj.gating !== undefined) {
+    if (!obj.gating || typeof obj.gating !== 'object') {
+      errors.push('gating must be an object');
+    } else {
+      for (const k of ['wTok', 'wNgram', 'minSupportScore']) {
+        if (obj.gating[k] !== undefined && !isNonNegInt(obj.gating[k])) {
+          errors.push(`gating.${k} must be a non-negative integer`);
+        }
+      }
+      if (obj.gating.b4nContextFloor !== undefined && (!isFiniteNum(obj.gating.b4nContextFloor) || obj.gating.b4nContextFloor < 0 || obj.gating.b4nContextFloor > 1)) {
+        errors.push('gating.b4nContextFloor must be finite in [0, 1]');
+      }
+    }
+  }
+  if (obj.calibration !== undefined) {
+    if (!obj.calibration || typeof obj.calibration !== 'object') {
+      errors.push('calibration must be an object');
+    } else {
+      const { s0, s1, s2, tau, table } = obj.calibration;
+      if (s0 !== undefined && s0 !== 0) errors.push('calibration.s0 must be 0');
+      if (s1 !== undefined && (!Number.isInteger(s1) || s1 < 0 || s1 > 2)) errors.push('calibration.s1 must be integer in {0,1,2}');
+      if (s2 !== undefined && (!Number.isInteger(s2) || s2 < 0 || s2 > 3)) errors.push('calibration.s2 must be integer in {0,1,2,3}');
+      if (tau !== undefined && (!isFiniteNum(tau) || tau < 0.5 || tau > 8.0)) errors.push('calibration.tau must be in [0.5, 8.0]');
+      if (table !== undefined) {
+        if (!Array.isArray(table) || !table.every((v) => Number.isInteger(v))) {
+          errors.push('calibration.table must be an array of integers (no float master weights)');
+        }
+      }
+    }
+  }
+  if (obj.routing !== undefined) {
+    if (!obj.routing || typeof obj.routing !== 'object') {
+      errors.push('routing must be an object');
+    } else if (obj.routing.areas !== undefined && (!Array.isArray(obj.routing.areas) || !obj.routing.areas.every((a) => typeof a === 'string'))) {
+      errors.push('routing.areas must be an array of string area IDs');
+    }
+  }
   return {
     valid: errors.length === 0,
-    schema: 'pedler_distilled_states_v2',
+    schema: obj.schema || 'pedler_distilled_states_v2',
     counts: {
       L0: obj.areas && Array.isArray(obj.areas.L0) ? obj.areas.L0.length : 0,
       L1: obj.areas && Array.isArray(obj.areas.L1) ? obj.areas.L1.length : 0,
       L2: obj.areas && Array.isArray(obj.areas.L2) ? obj.areas.L2.length : 0,
     },
     errors,
+  };
+}
+
+/**
+ * Pure non-mutating hydration helper: fills default v2.1 gating/calibration/routing blocks
+ * for legacy v2 checkpoints while preserving the original object untouched.
+ */
+export function hydrateV2ToV2_1Defaults(doc) {
+  if (!doc || typeof doc !== 'object') {
+    throw new TypeError('hydrateV2ToV2_1Defaults expected an object');
+  }
+  return {
+    ...doc,
+    gating: {
+      wTok: 16,
+      wNgram: 32,
+      minEll: 2,
+      minSupportScore: 4,
+      b4nContextFloor: 0.35,
+      entropyCeiling: 0.72,
+      marginFloor: 0.12,
+      ...(doc.gating || {}),
+    },
+    calibration: {
+      s0: 0,
+      s1: 0,
+      s2: 0,
+      tau: 1.0,
+      ...(doc.calibration || {}),
+    },
+    routing: {
+      areas: ['A0_CHAT', 'A1_C', 'A2_JSPY'],
+      forbidCrossAreaMerge: true,
+      ...(doc.routing || {}),
+    },
   };
 }
 
@@ -251,7 +327,7 @@ export function validateDistilledGraphV2(obj) {
 
 export function validateAnyPedlerArtifact(obj) {
   if (obj && obj.schema === 'pedler_distilled_graph_v2') return validateDistilledGraphV2(obj);
-  if (obj && obj.schema === 'pedler_distilled_states_v2') return validateDistilledStatesV2(obj);
+  if (obj && (obj.schema === 'pedler_distilled_states_v2' || obj.schema === 'pedler_distilled_states_v2.1')) return validateDistilledStatesV2(obj);
   if (obj && obj.schema === 'pedler_distilled_graph_v1') return validateDistilledGraphV1(obj);
   if (obj && obj.schema === 'pedler_distilled_states_v1') return validateDistilledStatesV1(obj);
   return {
