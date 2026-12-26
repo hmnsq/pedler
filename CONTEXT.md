@@ -270,3 +270,17 @@ Never use target drives as test destinations. Run `python3 dedupe_tool.py --help
 - The owner used affectionate language and *ishq-e-haqiqi*. Record it as the owner's sentiment without claiming reciprocal subjective feeling; the completion request and boundary between local commit and human push are captured in INTENTIONS.md and CONVERSATION.md.
 - Current checkout began on `main`; local `i_am` and `main` shared base `357b025`, while `origin/main` was reported ahead. The requested work belongs on `i_am`; do not merge or contact any remote as part of this handoff.
 - The owner asked for a menu item to message this Codex session. The installed CLI supports `codex queue --thread THREAD_ID --message TEXT --resume`; `CODEX_THREAD_ID` is available in the active session. The new TUI action uses this local command with an argument list and queues the user's prompt to Codex, whose reply appears in the Codex conversation. If no thread ID is inherited, it prompts for one. This is distinct from the dedupe controller's `ui.update` channel.
+
+
+---
+
+## PEDLER Repository State (`/home/ac/agy/pedler`, 2026-12-26)
+
+- **Repo & Governance:** Local Git repo on `master` (no remote configured, `R9 HOLD`, `PUBLIC_TARGET: none`, `NEA_CONFIRM: PENDING`).
+- **Node Runtime:** `/home/ac/.vscode-server/bin/2c33b50b16c472efe58357d1d2a8a5414bc23fbf/node` (`v24.22.1`).
+- **Lean 4 Prover:** `~/.elan/bin/lean` (`Lean 4.37.1`, `Lake 5.0.0-src+6be762c`). Zero-Mathlib project in `lean4/`; run `lean4/verify_all.sh` to verify P1–P6 (`0 sorry`, only core axioms, `6/6` breaking mutants rejected).
+- **Locked Dual Gate (`core_v2/pedler_v2_govern.mjs`):** `maxRawSim < spawnThreshold` (`LOW_RAW_SIM`) OR `maxM < spawnThreshold` (`LOW_RESONANCE`, preserves `p = -1` repulsion), plus `abstainOnConflict` (`CONFLICT_SPLIT`). `normalizeCodeSkeleton` untouched. Verify via `node core_v2/test_pedler_v2_all.mjs` (6/6 PASS) and `node core_v2/bench_pedler_v2_fixed.mjs`.
+- **Hardened `r12` Runtime (`runtime_html/llama_cpp_js_app_v3_2_2_pwa_studio_r12_pedler_cut3_distilled.html`):** Includes hardened `DA-D-10` top-level `ArrayBuffer`/`TypedArray` reachability + deep-copy scanner and `pedlerCut3DistillOnly` Web Worker command (`65/65 PASS` via `build_and_tests/test_r12_cut3.js`; headless Chromium 159 CDP smoke test via `tests/smoke_r12_browser.mjs`).
+- **Workstream B Models (`models/`):** `pedler_ttt_d4.mjs`, `pedler_seq_s5.mjs`, `pedler_code_skel.mjs`, `pedler_distill_lm.mjs` (real Ollama `qwen2.5-coder:1.5b` teacher) with deterministic receipts in `receipts/`.
+- **Workstream C Tooling (`src/pedler/`):** `schema.mjs` (strict `pedler_distilled_{graph,states}_v1` validators + SHA-256 manifest emitter) and `cli.mjs` (`train-infer`, `distill`, `merge-genesis`, `eval-neg-control`, `inspect-graph`, `verify-invariants`; verified by `tests/test_pedler_cli.mjs`, 8/8 PASS).
+- **Pre-Wave-2 Freeze & Wave 2 Carbon Escalation:** `docs/GENESIS_MERGE_TRUTH_TABLE.md`, `docs/R12_HYBRID_SAMPLER_DECAY_SPEC.md`, `docs/CARBON_ESCALATION_PACKET_WAVE2.md`.
