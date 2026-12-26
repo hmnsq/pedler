@@ -1,0 +1,25 @@
+{
+  "test": "r12_headless_chromium_smoke",
+  "htmlPath": "runtime_html/llama_cpp_js_app_v3_2_2_pwa_studio_r12_pedler_cut3_distilled.html",
+  "rawRegexDomIdCount": 320,
+  "staticDomIdCount": 303,
+  "liveStaticDomIdCount": 303,
+  "missingStaticDomIds": [],
+  "modesVerified": {
+    "teacher_only": true,
+    "hybrid": true,
+    "distill_only_no_gguf": true
+  },
+  "hasPedlerCut3": true,
+  "workerLibCount": 26,
+  "workerDistillOnlyResult": {
+    "ok": true,
+    "tokenCount": 5,
+    "ggufForwardCalls": 0,
+    "pedlerMode": "distill_only_no_gguf",
+    "dupBytes": 0
+  },
+  "consoleErrors": [],
+  "pageExceptions": [],
+  "smokePassed": true
+}

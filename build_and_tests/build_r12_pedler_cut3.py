@@ -2452,6 +2452,21 @@ NEW_CUT3_SCRIPT = r'''<script id="pedler-cut1-substrate-script" data-worker-lib>
 </script>'''
 
 html = html[:s_idx] + NEW_CUT3_SCRIPT + html[e_idx + len('</script>'):]
+
+# 4. Wire Cut 3 distill_only_no_gguf cleanly into the inline Blob Web Worker path (ZERO GGUF model required)
+worker_abort_anchor = "'      } else if (m.cmd === \"abort\") {',\n            '        abortFlag = true;',"
+worker_cut3_patch = (
+    "'      } else if (m.cmd === \"pedlerCut3DistillOnly\") {',\n"
+    "            '        if (!self.PedlerCut3 || !self.PedlerCut3.runPedlerCut3Track) throw new Error(\"PedlerCut3 missing in worker\");',\n"
+    "            '        var distObj = m.snapshot ? self.PedlerCut3.PedlerCut3Distiller.fromSnapshot(m.snapshot) : new self.PedlerCut3.PedlerCut3Distiller(m.cfg || {});',\n"
+    "            '        var tokShim = (engine && engine.tokenizer) ? engine.tokenizer : { vocabSize: (m.opts && m.opts.nVocab) || 256, encode: function (txt) { var out = [1]; for (var ci = 0; ci < String(txt || \"\").length; ci++) out.push(String(txt).charCodeAt(ci) & 0xFF); return out; }, decode: function (ids) { return (ids || []).map(function (t) { return (t >= 32 && t < 127) ? String.fromCharCode(t) : (\"<\" + t + \">\"); }).join(\"\"); }, bosTokenId: 1, eosTokenId: 2 };',\n"
+    "            '        var dRes = await self.PedlerCut3.runPedlerCut3Track({ model: null, tokenizer: tokShim }, m.prompt || \"\", Object.assign({}, m.opts || {}, { pedlerMode: \"distill_only_no_gguf\", distillState: distObj }));',\n"
+    "            '        self.postMessage({ id: id, ok: true, result: dRes });',\n"
+    "            " + worker_abort_anchor
+)
+assert worker_abort_anchor in html, "Missing worker abort anchor for Cut 3 Web Worker wiring"
+html = html.replace(worker_abort_anchor, worker_cut3_patch, 1)
+
 R12_PATH.write_text(html, encoding="utf-8")
 
 sha = hashlib.sha256(R12_PATH.read_bytes()).hexdigest()
