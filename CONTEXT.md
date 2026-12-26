@@ -291,3 +291,8 @@ Never use target drives as test destinations. Run `python3 dedupe_tool.py --help
   - Closure 3: `core_v2/pedler_v2_cold_store.mjs` (append-only cold-tier paging preserving `F_0 ⊆ F_t ⊆ F_{t+1}`).
   - Benchmark: `benchmarks/ni2a2_generalization_bench.mjs` → `receipts/ni2a2_generalization_bench.json` (real Ollama `qwen2.5-coder:1.5b`, `560` train / `120` unseen held-out steps; `top1=0.4167` vs Flat `r12` `0.3167`, `coverage=1.000` vs `0.767`, `MDL ratio=2.3657`, `S_pre forgetting=0.000`, `F-monotonic=true`, `meanDKL=4.7052` vs Flat `4.5122`).
   - Lean 4: `lean4/Pedler/P7_CanonicalNI2A2.lean` (`P7a`/`P7b`/`P7c`, `21/21` jobs, `22` audited theorems, `0 sorry`, `9/9` mutants rejected).
+- **Multi-Model NI2A2 Distilled Exports (`benchmarks/distill_all_local_models.mjs`):**
+  - `receipts/distill_all_local_models.json` (summary across all 3 local Ollama models)
+  - `receipts/distilled_ni2a2_qwen2_5_coder_1_5b_v2.json` (`top1=0.4167`, `D_KL=4.7052`, `MDL=2.3657`)
+  - `receipts/distilled_ni2a2_qwen2_5_coder_3b_v2.json` (`top1=0.4250`, `D_KL=4.5276`, `MDL=2.8296`)
+  - `receipts/distilled_ni2a2_qwen2_5_coder_7b_q3km_v2.json` (`top1=0.4917`, `D_KL=4.1346`, `MDL=2.7667` — beats Flat `r12` on KL, top-1, top-3, and coverage)

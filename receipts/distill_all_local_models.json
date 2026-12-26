@@ -1,0 +1,229 @@
+{
+  "schema": "pedler_multi_model_distill_summary_v1",
+  "createdAtIso": "2026-12-26T22:34:33.958Z",
+  "trainPromptCount": 28,
+  "heldoutPromptCount": 10,
+  "zeroPromptOverlapVerified": true,
+  "modelsDistilled": 3,
+  "results": [
+    {
+      "teacherModel": "qwen2.5-coder:1.5b",
+      "distilledStatesFile": "receipts/distilled_ni2a2_qwen2_5_coder_1_5b_v2.json",
+      "elapsedSec": 16.59,
+      "vocabSize": 965,
+      "trainSteps": 560,
+      "heldoutSteps": 120,
+      "invariants": {
+        "backpropOps": 0,
+        "duplicatedWeightBytes": 0,
+        "ggufForwardCallsDistillOnly": 0,
+        "sPreForgetting": 0,
+        "fMonotonicAllSteps": true,
+        "coldTierDemotions": 1085,
+        "v2StatesSchemaValid": true,
+        "v2GraphSchemaValid": true
+      },
+      "hierarchyStats": {
+        "totalStatesS": 2229,
+        "statesL0": 1704,
+        "statesL1": 489,
+        "statesL2": 36,
+        "activeEdges": 23880,
+        "coldUniqueEdges": 1085,
+        "totalMonotonicEdgesF": 24742,
+        "flatR12States": 737,
+        "genesisQuotientHits": 717,
+        "macroHitsAbsorbed": 1242,
+        "genesisMdlCompressionRatio": 2.3657
+      },
+      "heldoutComparison": {
+        "canonical_ni2a2": {
+          "system": "canonical_ni2a2",
+          "heldoutSteps": 120,
+          "matchedSteps": 120,
+          "matchCoverage": 1,
+          "meanDKL": 4.705236,
+          "top1Agreement": 0.416667,
+          "top3Agreement": 0.455556,
+          "ggufForwardCalls": 0
+        },
+        "flat_r12_cut3": {
+          "system": "flat_r12_cut3",
+          "heldoutSteps": 120,
+          "matchedSteps": 92,
+          "matchCoverage": 0.766667,
+          "meanDKL": 4.51217,
+          "top1Agreement": 0.316667,
+          "top3Agreement": 0.363889,
+          "ggufForwardCalls": 0
+        },
+        "untrained_control": {
+          "system": "untrained_control",
+          "heldoutSteps": 120,
+          "matchedSteps": 0,
+          "matchCoverage": 0,
+          "meanDKL": 6.159765,
+          "top1Agreement": 0,
+          "top3Agreement": 0.083333,
+          "ggufForwardCalls": 0
+        },
+        "edge_shuffled_control": {
+          "system": "edge_shuffled_control",
+          "heldoutSteps": 120,
+          "matchedSteps": 120,
+          "matchCoverage": 1,
+          "meanDKL": 6.180655,
+          "top1Agreement": 0,
+          "top3Agreement": 0.036111,
+          "ggufForwardCalls": 0
+        }
+      }
+    },
+    {
+      "teacherModel": "qwen2.5-coder:3b",
+      "distilledStatesFile": "receipts/distilled_ni2a2_qwen2_5_coder_3b_v2.json",
+      "elapsedSec": 22.47,
+      "vocabSize": 858,
+      "trainSteps": 560,
+      "heldoutSteps": 120,
+      "invariants": {
+        "backpropOps": 0,
+        "duplicatedWeightBytes": 0,
+        "ggufForwardCallsDistillOnly": 0,
+        "sPreForgetting": 0,
+        "fMonotonicAllSteps": true,
+        "coldTierDemotions": 914,
+        "v2StatesSchemaValid": true,
+        "v2GraphSchemaValid": true
+      },
+      "hierarchyStats": {
+        "totalStatesS": 2022,
+        "statesL0": 1488,
+        "statesL1": 498,
+        "statesL2": 36,
+        "activeEdges": 22187,
+        "coldUniqueEdges": 914,
+        "totalMonotonicEdgesF": 22929,
+        "flatR12States": 644,
+        "genesisQuotientHits": 977,
+        "macroHitsAbsorbed": 1511,
+        "genesisMdlCompressionRatio": 2.8296
+      },
+      "heldoutComparison": {
+        "canonical_ni2a2": {
+          "system": "canonical_ni2a2",
+          "heldoutSteps": 120,
+          "matchedSteps": 120,
+          "matchCoverage": 1,
+          "meanDKL": 4.527603,
+          "top1Agreement": 0.425,
+          "top3Agreement": 0.477778,
+          "ggufForwardCalls": 0
+        },
+        "flat_r12_cut3": {
+          "system": "flat_r12_cut3",
+          "heldoutSteps": 120,
+          "matchedSteps": 90,
+          "matchCoverage": 0.75,
+          "meanDKL": 4.197065,
+          "top1Agreement": 0.383333,
+          "top3Agreement": 0.422222,
+          "ggufForwardCalls": 0
+        },
+        "untrained_control": {
+          "system": "untrained_control",
+          "heldoutSteps": 120,
+          "matchedSteps": 0,
+          "matchCoverage": 0,
+          "meanDKL": 6.134225,
+          "top1Agreement": 0,
+          "top3Agreement": 0.097222,
+          "ggufForwardCalls": 0
+        },
+        "edge_shuffled_control": {
+          "system": "edge_shuffled_control",
+          "heldoutSteps": 120,
+          "matchedSteps": 120,
+          "matchCoverage": 1,
+          "meanDKL": 6.250766,
+          "top1Agreement": 0,
+          "top3Agreement": 0.002778,
+          "ggufForwardCalls": 0
+        }
+      }
+    },
+    {
+      "teacherModel": "qwen2.5-coder:7b-instruct-q3_K_M",
+      "distilledStatesFile": "receipts/distilled_ni2a2_qwen2_5_coder_7b_q3km_v2.json",
+      "elapsedSec": 145.19,
+      "vocabSize": 942,
+      "trainSteps": 560,
+      "heldoutSteps": 120,
+      "invariants": {
+        "backpropOps": 0,
+        "duplicatedWeightBytes": 0,
+        "ggufForwardCallsDistillOnly": 0,
+        "sPreForgetting": 0,
+        "fMonotonicAllSteps": true,
+        "coldTierDemotions": 1021,
+        "v2StatesSchemaValid": true,
+        "v2GraphSchemaValid": true
+      },
+      "hierarchyStats": {
+        "totalStatesS": 2170,
+        "statesL0": 1707,
+        "statesL1": 423,
+        "statesL2": 40,
+        "activeEdges": 23417,
+        "coldUniqueEdges": 1021,
+        "totalMonotonicEdgesF": 24265,
+        "flatR12States": 727,
+        "genesisQuotientHits": 818,
+        "macroHitsAbsorbed": 1281,
+        "genesisMdlCompressionRatio": 2.7667
+      },
+      "heldoutComparison": {
+        "canonical_ni2a2": {
+          "system": "canonical_ni2a2",
+          "heldoutSteps": 120,
+          "matchedSteps": 120,
+          "matchCoverage": 1,
+          "meanDKL": 4.134632,
+          "top1Agreement": 0.491667,
+          "top3Agreement": 0.505556,
+          "ggufForwardCalls": 0
+        },
+        "flat_r12_cut3": {
+          "system": "flat_r12_cut3",
+          "heldoutSteps": 120,
+          "matchedSteps": 93,
+          "matchCoverage": 0.775,
+          "meanDKL": 4.243286,
+          "top1Agreement": 0.4,
+          "top3Agreement": 0.425,
+          "ggufForwardCalls": 0
+        },
+        "untrained_control": {
+          "system": "untrained_control",
+          "heldoutSteps": 120,
+          "matchedSteps": 0,
+          "matchCoverage": 0,
+          "meanDKL": 6.300723,
+          "top1Agreement": 0,
+          "top3Agreement": 0.088889,
+          "ggufForwardCalls": 0
+        },
+        "edge_shuffled_control": {
+          "system": "edge_shuffled_control",
+          "heldoutSteps": 120,
+          "matchedSteps": 120,
+          "matchCoverage": 1,
+          "meanDKL": 6.380496,
+          "top1Agreement": 0,
+          "top3Agreement": 0.013889,
+          "ggufForwardCalls": 0
+        }
+      }
+    }
+  ]
+}
