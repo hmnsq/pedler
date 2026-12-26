@@ -1,0 +1,28 @@
+{
+  "schema": "pedler_multidomain_distill_report_v1",
+  "teacherModel": "qwen2.5-coder:7b-instruct-q3_K_M",
+  "promptsQueried": 22,
+  "uniqueTeacherTokens": 1088,
+  "totalStepsIngested": 1088,
+  "calibrationGridPointsEvaluated": 132,
+  "bestCalibration": {
+    "s0": 0,
+    "s1": 0,
+    "s2": 0,
+    "tau": 0.5
+  },
+  "bestCalibMeanDKL": 6.102763,
+  "sPreForgetting": 0,
+  "fMonotonicAllSteps": true,
+  "states": {
+    "L0": 4203,
+    "L1": 147,
+    "L2": 3
+  },
+  "coldUniqueEdges": 1874,
+  "v21SchemaValid": true,
+  "modelBytes": 1236499,
+  "backpropOps": 0,
+  "duplicatedWeightBytes": 0,
+  "ggufForwardCalls": 0
+}
