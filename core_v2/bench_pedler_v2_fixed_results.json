@@ -1,0 +1,31 @@
+{
+  "benchmarks": {
+    "cs_discrim_default_0.20": {
+      "totalMotifs": 6,
+      "spawnsOnTrain": 1,
+      "distinctTrainIds": 1,
+      "anyRecallsOnParaphrase": 6,
+      "exactIdRecallsOnParaphrase": 6,
+      "discriminationPassed": false
+    },
+    "cs_discrim_strict_0.98": {
+      "totalMotifs": 6,
+      "spawnsOnTrain": 1,
+      "distinctTrainIds": 1,
+      "anyRecallsOnParaphrase": 6,
+      "exactIdRecallsOnParaphrase": 6,
+      "discriminationPassed": false
+    },
+    "godel_unique_and_trie": {
+      "sequencesTested": 20000,
+      "uniqueRawInputs": 20000,
+      "uniqueGodelKeys": 20000,
+      "trueCollisions": 0,
+      "decodeErrorsFirst500": 0,
+      "elapsedMs": 270.29,
+      "trieUniqueKeys": 243,
+      "trieNodes": 243,
+      "trieTotalBytes": 36912
+    }
+  }
+}

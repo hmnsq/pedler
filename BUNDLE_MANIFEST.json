@@ -1,0 +1,139 @@
+{
+  "bundle_id": "PEDLER-CONSOLIDATED-HANDOFF-20261226",
+  "generated_utc": "2026-12-26T09:08:00Z",
+  "generated_ist": "2026-12-26T14:38:00+05:30",
+  "target_seat": "Hunter Punter (Google Antigravity)",
+  "total_files": 26,
+  "files": [
+    {
+      "path": "core_v2/pedler_core_v2.mjs",
+      "bytes": 1051,
+      "sha256": "75c14b881c5ab2977bee054d69b932b76f4b9a214b19acecbcefa6ff2a68a46d"
+    },
+    {
+      "path": "core_v2/pedler_v2_encoding.mjs",
+      "bytes": 13829,
+      "sha256": "e10cd151c2a05b82e47ba66cee03662f10f986846d9216ab16462d92ae64cc8c"
+    },
+    {
+      "path": "core_v2/pedler_v2_neuron.mjs",
+      "bytes": 15202,
+      "sha256": "19b504afefc0a65926dd85e8cf28daf4bb0dc05c4cdb633f36df927190d7c85b"
+    },
+    {
+      "path": "core_v2/pedler_v2_edges.mjs",
+      "bytes": 10613,
+      "sha256": "e70dc3762c129b5e4a573366742b4049952403419929a4f3a2bb4e4a0e58f952"
+    },
+    {
+      "path": "core_v2/pedler_v2_govern.mjs",
+      "bytes": 14483,
+      "sha256": "525c8a0f61a01093d68937d9d54f1ce5f375a5af3feb62e0e880a1018f6ab66a"
+    },
+    {
+      "path": "core_v2/pedler_v2_genesis.mjs",
+      "bytes": 5337,
+      "sha256": "84ba6960ca879dc3fbd2ee0a7e8bd50625c91672a301a3978a27c24a38bdaa61"
+    },
+    {
+      "path": "core_v2/pedler_safety_adapter.mjs",
+      "bytes": 1451,
+      "sha256": "c652641facb3b8af8c7557e0c51b8c6f4f8856c9f2c8782d9fbcc61e2e080c76"
+    },
+    {
+      "path": "core_v2/test_pedler_v2_all.mjs",
+      "bytes": 5851,
+      "sha256": "25b46f5523996a1d50a581dd88d8d6575774f800a2f4a11ed186d8595c3639ed"
+    },
+    {
+      "path": "core_v2/bench_pedler_v2.mjs",
+      "bytes": 9687,
+      "sha256": "8516010a54dfffc7cbcf052c2c59961f461f15de9791fa0ff1fce1d4126581ec"
+    },
+    {
+      "path": "core_v2/bench_pedler_v2_fixed.mjs",
+      "bytes": 4061,
+      "sha256": "66e6515d0aa812ae9ddeaf6ebab4458b99c3ec2acfc75d1f4e9a62de10a001a3"
+    },
+    {
+      "path": "core_v2/bench_pedler_v2_results.json",
+      "bytes": 1941,
+      "sha256": "20d8b2d91f6147dcbb49fe1c3dde4ee4f1f0ae2dfd9bad9257b8c83d8a01f269"
+    },
+    {
+      "path": "core_v2/bench_pedler_v2_fixed_results.json",
+      "bytes": 786,
+      "sha256": "3daa372adcbd5466f0a5182f21a6ec78447dfca7ece83416b109c5a69d5a573a"
+    },
+    {
+      "path": "core_v2/MANIFEST_PROVENANCE.md",
+      "bytes": 2637,
+      "sha256": "54b3f768a8abe609cc998b2f9965f9e27cd8a964e6936ce8cbc32a16a35fa3b1"
+    },
+    {
+      "path": "core_v2/SHA256SUMS.txt",
+      "bytes": 703,
+      "sha256": "6b7d096bd02797d24516652a0f00f61908bf5399b18c021036f7d571c4c4abb1"
+    },
+    {
+      "path": "core_v2/pedler_v2_1_final.zip",
+      "bytes": 35497,
+      "sha256": "65cd7b84c08c8bcfe4f6b895bbfbc9fe0a2c851e594fb04fbf27d1129ce7d2fb"
+    },
+    {
+      "path": "runtime_html/llama_cpp_js_app_v3_2_2_pwa_studio_r12_pedler_cut3_distilled.html",
+      "bytes": 2008443,
+      "sha256": "b12610a18bf0123f705c228a677b17e433fa11a7390ffe7be6105f22ed183a35"
+    },
+    {
+      "path": "runtime_html/pedler_github_pages_workbench.html",
+      "bytes": 32285,
+      "sha256": "16d2ad8e286ea49bae50803baa75d5e6b5004d95c923466088e846a72fee005b"
+    },
+    {
+      "path": "build_and_tests/build_r12_pedler_cut3.py",
+      "bytes": 106368,
+      "sha256": "697baa159349cf16984ad6088087a799c248f1c6fa9d95e6b167068efe1e1bf6"
+    },
+    {
+      "path": "build_and_tests/test_r12_cut3.js",
+      "bytes": 34788,
+      "sha256": "2d03566351776d4f4e8f598d6c509af7440a2819d362a3e52fe2168a6fb55c0a"
+    },
+    {
+      "path": "build_and_tests/test_r11_cut2.js",
+      "bytes": 25752,
+      "sha256": "b4b78760e50ab9b7b909545f9fe1c7f5697ebe543537e71425b8b32b6af94cf3"
+    },
+    {
+      "path": "build_and_tests/test_r10_all_functions.js",
+      "bytes": 18431,
+      "sha256": "019e1c2815719f1be43455e1ae3b2f29b983dc6712f5794d597e784e59fd9c0b"
+    },
+    {
+      "path": "proofs_and_blueprints/GGUF_to_PEDLER_Topological_Containment_Proof_20261222.tex",
+      "bytes": 13029,
+      "sha256": "c8dc1dc50dab7545c1af80ec7c947240fe0a1010d8dd546c447f10b4e8c84754"
+    },
+    {
+      "path": "proofs_and_blueprints/GGUF_to_PEDLER_Topological_Containment_Proof_20261222.json",
+      "bytes": 14227,
+      "sha256": "3793ca615d601cfe5d0792c9059fb1dd89302523566afbd0d05e6a62d01636f5"
+    },
+    {
+      "path": "proofs_and_blueprints/LLMJS_PEDLER_Cut1_Substrate_Blueprint_and_10DA_Audit_20261222.json",
+      "bytes": 8367,
+      "sha256": "228a0ae6d5d988ad5c81bb81ef3f2cc64f7ba8316418669f11145ece15cc24a5"
+    },
+    {
+      "path": "proofs_and_blueprints/PEDLER_Sprint_Technical_Report_and_10DA_Scorecard.md",
+      "bytes": 21012,
+      "sha256": "62858ef2696d4e7933592a9e3ec1658555007229ae49d17188abc13da85b899a"
+    },
+    {
+      "path": "proofs_and_blueprints/PEDLER_10DA_SOTA_Debate_Provenanced.md",
+      "bytes": 26638,
+      "sha256": "55f878512480e25137c5a5238dc8160d5805053c9e8dc31b495738f0b15e184e"
+    }
+  ]
+}

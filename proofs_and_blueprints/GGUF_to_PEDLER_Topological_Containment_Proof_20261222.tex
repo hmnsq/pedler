@@ -1,0 +1,123 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{hyperref}
+
+\newtheorem{definition}{Definition}[section]
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}{Corollary}[section]
+\newtheorem{remark}{Remark}[section]
+
+\title{Mathematical Proof of Strict Topological Containment:\\Compiling Fixed-Topology GGUF Neural Networks into Adaptive-Topology PEDLER $\mathcal{P} = (I, G, U, S, F, *)$}
+\author{Cross-Disciplinary Audit \& Formal Retraction Ledger (2026-12-22 14:18 IST)}
+\date{22 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We formally retract and correct an earlier erroneous claim that a quantized Transformer stored in GGUF format cannot be converted into a canonical PEDLER system $\mathcal{P} = (I, G, U, S, F, *)$. We prove via constructive structural bijection (Theorem~\ref{thm:containment}) that any finite quantized GGUF model is a finite fixed-topology directed acyclic graph (DAG) and therefore constitutes a strict static sub-case $(S_0, F_0)$ of canonical adaptive-topology PEDLER when the governing function $G$ is defined to instantiate and schedule the GGUF operator graph ($G_{\mathrm{compile}}$) with $O(1)$ description-length overhead. We further prove (Theorem~\ref{thm:extension}) that coupling $G_{\mathrm{compile}}$ with an associative governing component $G_{\mathrm{assoc}}$ enables non-destructive online topological growth ($S_0 \subseteq S_t \subseteq S_{t+1}$) via stochastic neuron spawning and inclined S-R pathway precipitation with zero catastrophic forgetting of the imported GGUF subgraph. Finally, we isolate the exact category error committed by the earlier audit: conflating \emph{extensional KV-cache memorization} into a flat suffix hash table with \emph{intensional topological compilation} under $G$.
+\end{abstract}
+
+\section{Formal Definitions}
+
+\begin{definition}[Canonical Adaptive-Topology PEDLER]
+Following \texttt{PhD1\_PEDLER\_NI2A2\_Cognitive\_Architecture.pdf} Definition~2.1, a PEDLER system is a 6-tuple
+\[
+\mathcal{P} = (I, G, U, S, F, *),
+\]
+where:
+\begin{enumerate}
+    \item $I \in S$ is the initial state (or root activation state).
+    \item $U$ is the universe of encoded stimuli and internal state representations (including injective radix/G\"odel keys and finite-precision tensor vectors).
+    \item $S$ is a monotonically non-decreasing set of states ($S_t \subseteq S_{t+1}$ for all time steps $t \ge 0$), where each state $s \in S$ is an executable neuron state-function drawn from the operator family $*$.
+    \item $*$ is a family of executable state-functions (stochastic or deterministic in the zero-temperature limit $T \to 0^+$) mapping local incoming activations and weights to outgoing activations.
+    \item $F \subseteq S \times U \times S \times \mathcal{W}$ is an append-only multiset of directed weighted pathways (inclinations), where $\mathcal{W}$ stores pathway weights, polarity, or quantized parameter blocks.
+    \item $G$ is the governing function that determines topology instantiation, activation routing, lateral inhibition, conflict gating, and spawning of new state-functions $s_{\mathrm{new}} \in *$ into $S$ and new pathways into $F$.
+\end{enumerate}
+\end{definition}
+
+\begin{definition}[Finite Quantized GGUF Computational Graph]
+A GGUF model artifact is a finite, static, directed acyclic computational graph
+\[
+\mathcal{M}_{\mathrm{GGUF}} = (V_{\mathrm{op}}, E_{\mathrm{op}}, \Theta_q, \Phi, d_{\mathrm{model}}, T_{\max}),
+\]
+where:
+\begin{enumerate}
+    \item $V_{\mathrm{op}}$ is a finite set of $|V_{\mathrm{op}}| = N < \infty$ neural operator nodes (token embedding lookup, RMSNorm, quantized linear projections $W_Q, W_K, W_V, W_O, W_{\mathrm{gate}}, W_{\mathrm{up}}, W_{\mathrm{down}}, W_{\mathrm{lm}}$, RoPE phase rotations, causal scaled dot-product attention heads, SwiGLU nonlinearities, and residual additions).
+    \item $E_{\mathrm{op}} \subseteq V_{\mathrm{op}} \times V_{\mathrm{op}}$ is a finite acyclic edge set defining tensor dataflow.
+    \item $\Theta_q = \{\theta_e \in \mathbb{Q}_{\mathrm{finite}} : e \in E_{\mathrm{op}}\}$ is the finite collection of quantized weight tensors (e.g., Q4\_K\_M, Q8\_0, F16) stored in the GGUF payload.
+    \item $\Phi = \{\phi_v : v \in V_{\mathrm{op}}\}$ assigns each node $v$ its deterministic finite-precision operator semantics.
+    \item $d_{\mathrm{model}} \in \mathbb{N}$ is the hidden width and $T_{\max} \in \mathbb{N}$ is the finite maximum context length.
+\end{enumerate}
+For any input token sequence $x_{1:t} \in \Sigma^t$ ($1 \le t \le T_{\max}$), $\mathcal{M}_{\mathrm{GGUF}}(x_{1:t}) \in \Delta(\Sigma)$ denotes the resulting next-token logit/probability distribution computed by evaluating $\Phi$ along any topological order of $(V_{\mathrm{op}}, E_{\mathrm{op}})$.
+\end{definition}
+
+\section{Strict Topological Containment}
+
+\begin{theorem}[Fixed-Topology GGUF $\subset$ Adaptive-Topology PEDLER]\label{thm:containment}
+For every finite quantized GGUF model $\mathcal{M}_{\mathrm{GGUF}} = (V_{\mathrm{op}}, E_{\mathrm{op}}, \Theta_q, \Phi, d_{\mathrm{model}}, T_{\max})$, there exists a constructive governing function $G_{\mathrm{compile}}$ and an initial PEDLER configuration $(S_0, F_0)$ under $\mathcal{P} = (I, G_{\mathrm{compile}}, U, S_0, F_0, *)$ such that:
+\begin{enumerate}
+    \item \textbf{Bit-Exact Functional Equivalence:} For every input sequence $x_{1:t} \in \Sigma^t$ ($1 \le t \le T_{\max}$),
+    \[
+    \mathcal{P}(x_{1:t}) = \mathcal{M}_{\mathrm{GGUF}}(x_{1:t}).
+    \]
+    \item \textbf{Linear Time and $O(1)$ Description-Length Overhead:} The Kolmogorov / serialization description length satisfies
+    \[
+    L(S_0, F_0, G_{\mathrm{compile}}) = L(\mathcal{M}_{\mathrm{GGUF}}) + O(1),
+    \]
+    and per-token evaluation requires exactly $O(|E_{\mathrm{op}}|)$ operator evaluations, matching the GGUF runtime graph up to a constant scheduling factor.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+We construct $(S_0, F_0, G_{\mathrm{compile}})$ explicitly from the GGUF header metadata and tensor table:
+\begin{enumerate}
+    \item \textbf{Bijective Node-to-State-Function Instantiation ($V_{\mathrm{op}} \hookrightarrow S_0$):} Define an injective map $\iota_V : V_{\mathrm{op}} \to S_0$ assigning each operator node $v \in V_{\mathrm{op}}$ to a deterministic executable state-function $s_v = \iota_V(v) \in *$ operating in the zero-temperature deterministic limit ($T \to 0^+$) of \texttt{PhD1} Theorem~2.1, with local evaluation rule $\mathrm{eval}(s_v; \cdot) := \phi_v(\cdot)$. Set $I := \iota_V(v_{\mathrm{in}})$ where $v_{\mathrm{in}}$ is the token-embedding root node.
+    \item \textbf{Bijective Edge-to-Pathway Instantiation ($E_{\mathrm{op}} \hookrightarrow F_0$):} For each directed edge $e = (u, v) \in E_{\mathrm{op}}$ carrying quantized parameter block $\theta_e \in \Theta_q$, insert the directed weighted pathway $(\iota_V(u), k_e, \iota_V(v), \theta_e)$ into $F_0$, where $k_e \in U$ is the collision-free canonical port identifier of edge $e$. No weights are duplicated or hashed lossily; each $\theta_e$ is referenced directly by its exact quantized block representation.
+    \item \textbf{Topological Scheduling via $G_{\mathrm{compile}}$:} Since $(V_{\mathrm{op}}, E_{\mathrm{op}})$ is a finite DAG, by Kahn's topological sort theorem there exists a fixed topological ordering $\pi = (v_1, v_2, \dots, v_N)$ such that every edge $(v_i, v_j) \in E_{\mathrm{op}}$ satisfies $i < j$. Define $G_{\mathrm{compile}}$ to traverse $\pi$, routing the output activation vector of $\iota_V(v_i)$ along its incident pathways in $F_0$ to each successor $\iota_V(v_j)$ and executing $\mathrm{eval}(\iota_V(v_j))$. By induction on $k \in \{1, \dots, N\}$, the activation at $\iota_V(v_k)$ equals the activation at $v_k$ in $\mathcal{M}_{\mathrm{GGUF}}$ bit-for-bit. At $k = N$ (the LM head), $\mathcal{P}(x_{1:t}) = \mathcal{M}_{\mathrm{GGUF}}(x_{1:t})$.
+    \item \textbf{Description-Length Bound:} Encoding $S_0$ and $F_0$ stores the same node types $\Phi$, adjacency list $E_{\mathrm{op}}$, and quantized tensor blocks $\Theta_q$ as $\mathcal{M}_{\mathrm{GGUF}}$, plus a constant-size topological scheduler $G_{\mathrm{compile}}$ independent of model size. Thus $L(S_0, F_0, G_{\mathrm{compile}}) = L(\mathcal{M}_{\mathrm{GGUF}}) + O(1)$.
+\end{enumerate}
+\end{proof}
+
+\section{Non-Destructive Online Adaptive Extension}
+
+\begin{theorem}[Monotonic Online Extension Over Compiled GGUF Subgraph]\label{thm:extension}
+Let $(S_0, F_0)$ be the compiled GGUF subgraph from Theorem~\ref{thm:containment}, and define the composite governing function $G := G_{\mathrm{compile}} \oplus G_{\mathrm{assoc}}$, where:
+\begin{itemize}
+    \item $G_{\mathrm{compile}}$ executes $(S_0, F_0)$ read-only (zero in-place weight mutation, zero FIFO eviction), and
+    \item $G_{\mathrm{assoc}}$ taps pre-LM-head residual representations $h_L(t)$ (or designated intermediate cortical areas) into an append-only adaptive topology $(S_t \setminus S_0, F_t \setminus F_0)$ governed by balanced-ternary polarity $p \in \{-1, 0, +1\}$, inter-area lateral inhibition, and conflict-triggered spawning ($B_4 = \mathbf{B}$).
+\end{itemize}
+Then:
+\begin{enumerate}
+    \item \textbf{Strict Monotonicity (\texttt{PhD1} Theorem~2.1):} $S_0 \subseteq S_t \subseteq S_{t+1}$ and $F_0 \subseteq F_t \subseteq F_{t+1}$ for all $t \ge 0$.
+    \item \textbf{Zero Catastrophic Forgetting of Imported GGUF Capability:} For any query routed with associative gating weight $\alpha = 0$ (or outside newly spawned conflict neighborhoods), the output of $(S_0, F_0)$ remains identically $\mathcal{M}_{\mathrm{GGUF}}(x_{1:t})$ regardless of the number of online updates $t$.
+    \item \textbf{Online Topology Adaptation Without Global Backpropagation:} Novel domain rules, local corrections, and newly observed trajectories precipitate locally in $O(|C(s, A)|)$ time per update by spawning new $*$ neurons and inclined pathways in $F_t \setminus F_0$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Because $G_{\mathrm{compile}}$ never mutates or deletes elements of $S_0$ or $F_0$, and $G_{\mathrm{assoc}}$ is strictly append-only (adding spawned neurons to $S_{t+1} \setminus S_t$ and inclined edges to $F_{t+1} \setminus F_t$), strict set monotonicity holds identically. Because all weights $\Theta_q$ in $F_0$ are immutable, no online update can induce gradient interference or catastrophic forgetting inside the imported GGUF subgraph.
+\end{proof}
+
+\section{Diagnosis of the Earlier Audit's Category Error}
+
+The earlier 10-DA KV-cache audit falsely stated that a GGUF model cannot be converted into PEDLER because it conflated two mathematically distinct transformations:
+
+\begin{enumerate}
+    \item \textbf{Extensional Memorization (What Actually Failed):} Attempting to approximate a 398\,MB parameterized DAG by storing raw post-RoPE key-value vectors $(K_{\mathrm{post}}(t), y_{t+1})$ into a flat 4,096-entry suffix hash table (\texttt{r8\_vision} v1). By Shannon's rate-distortion bound and Kolmogorov complexity, unrolling a short intensional program into an extensional lookup table incurs exponential state-space blowup, and post-RoPE rotation increases key entropy $H(K_{\mathrm{post}}) > H(K_{\mathrm{pre}})$ without increasing mutual information $I(\cdot; y_{t+1})$.
+    \item \textbf{Intensional Topological Compilation via $G$ (What Succeeds):} Directly compiling the GGUF's finite DAG $(V_{\mathrm{op}}, E_{\mathrm{op}}, \Theta_q, \Phi)$ into PEDLER's native dynamic-topology neural representation $(S_0, F_0)$ under $G_{\mathrm{compile}}$ (Theorem~\ref{thm:containment}). This preserves exact $O(1)$ description-length overhead and unlocks non-destructive adaptive topology growth via $G_{\mathrm{assoc}}$ (Theorem~\ref{thm:extension}).
+\end{enumerate}
+
+\section{Explicit Engineering Boundaries (Non-Theoretical)}
+
+While strict containment (Theorem~\ref{thm:containment}) and monotonic extension (Theorem~\ref{thm:extension}) are mathematically exact, practical deployment in a browser/mobile JS runtime faces three concrete engineering tasks:
+\begin{enumerate}
+    \item \textbf{Kernel Throughput:} Executing $S_0$ efficiently in JavaScript/WebGPU requires batched quantized GEMM kernels inside the linear-projection $*$ operators rather than scalar JS loops.
+    \item \textbf{Representation Alignment for $G_{\mathrm{assoc}}$ Taps:} Coupling adaptive pathways into $(S_0, F_0)$ must tap position-invariant hidden representations (e.g., pre-RoPE or layer-normed residual stream $h_L(t)$) rather than raw post-RoPE keys, and bound blending weights below the sampler's \texttt{minP} collapse threshold.
+    \item \textbf{Cold-Tier Subtree Paging:} Because $|S_t \setminus S_0|$ grows monotonically under Theorem~\ref{thm:extension}, long-lived deployments require cold-tier persistence (IndexedDB/OPFS) to bound active RAM without violating monotonicity via FIFO deletion.
+\end{enumerate}
+
+\end{document}

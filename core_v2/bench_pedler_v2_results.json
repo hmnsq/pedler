@@ -1,0 +1,83 @@
+{
+  "timestamp": "2026-12-22T08:45:00+05:30",
+  "benchmarks": {
+    "genesis_prop_2_1": {
+      "universeSize9Trit": 19683,
+      "checksumMax": "9841",
+      "antiChecksumMin": "-9841",
+      "packedBytes9Trits": 2,
+      "roundTripOk": true,
+      "sizeA": 60,
+      "sizeB": 60,
+      "sizeMerged": 90,
+      "sizeMonotonic": true,
+      "plyNonIncreasing": true,
+      "overlapCount": 30,
+      "improvedOverA": 15,
+      "improvedOverB": 15,
+      "entropyA": 5.7039,
+      "entropyB": 5.8132,
+      "entropyMerged": 6.342,
+      "redundancyMerged": 0.0231
+    },
+    "cs_structural_transfer": {
+      "totalMotifs": 6,
+      "spawnsTrain": 1,
+      "exactSkeletonMatches": 6,
+      "recallParaphrase": 6,
+      "transferAccuracy": 1,
+      "conflictFlagSet": true,
+      "conflictEffectiveInclination": 0.5,
+      "conflictPolarity": 1,
+      "conflictB4Status": "BOTH (B)"
+    },
+    "continual_monotonicity": {
+      "stateGrowthTrace": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "sizeBeforeSpill": 5,
+      "spilledToColdTier": 4,
+      "activeInRamAfterSpill": 5,
+      "logicalSizeAfterSpill": 5,
+      "monotonicPreserved": true,
+      "recallsAfterSpill": 4,
+      "totalTasks": 4,
+      "forgettingRate": 0,
+      "measuredEdgeBytes": 1486,
+      "measuredRegistryBytes": 2820
+    },
+    "lateral_inhibition_logits": {
+      "baseLogits": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "modulatedLogits": [
+        1,
+        2.3333,
+        1.9167,
+        -1.35,
+        1
+      ],
+      "tok1Delta": 1.3333,
+      "tok2Delta": 0.9167,
+      "tok3InhibitedDelta": -2.35,
+      "crossAreaIsolationVerified": true
+    },
+    "godel_and_trie_scaling": {
+      "sequencesTested": 20000,
+      "uniqueKeys": 3000,
+      "collisions": 17000,
+      "decodeErrorsFirst500": 0,
+      "elapsedMs": 167.9,
+      "trieUniqueKeys": 3,
+      "trieNodes": 8,
+      "trieTotalBytes": 992
+    }
+  }
+}

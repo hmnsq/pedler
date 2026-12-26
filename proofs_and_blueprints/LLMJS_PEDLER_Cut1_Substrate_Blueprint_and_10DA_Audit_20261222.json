@@ -1,0 +1,74 @@
+{
+  "document_id": "LLMJS-PEDLER-CUT1-BLUEPRINT-10DA-20261222-1425IST",
+  "generated_ist": "2026-12-22T14:25:00+05:30",
+  "location_anchor": "Ramachandrapuram (BHEL Township), Telangana, India",
+  "objective": "Cut 1: Shift LLM-JS (GGUF + mmproj) computational substrate from von Neumann imperative loops onto canonical PEDLER P = (I, G, U, S, F, *) while preserving bit-exact GGUF + mmproj functionality, followed by Cuts 2-4 toward Pure PEDLER.",
+  "cut1_component_architecture": {
+    "G_compile_and_granularity": {
+      "specialist": "SUB-01",
+      "granularity": "Coarse operator-level nodes (EMB, RMSNORM, QMATMUL, ROPE, SDPA, SWIGLU/GEGLU, ADD, LM_HEAD, CLIP_PATCH, VIT_BLK, MM_PROJ) instead of scalar neurons: ~339-1,698 nodes (<0.20% metadata overhead on 105-491 MB GGUF vs 7.3-81.8 GB OOM for scalar neurons).",
+      "zero_copy_F0": "TensorViewRef { buffer, byteOffset, byteLength, ggmlType, dims, sharedAlias } pointing directly into immutable GGUF ArrayBuffer; never call getTensorF32() at compile time; deduplicate tied output.weight === token_embd.weight.",
+      "schedule": "Kahn topological ordering pi = (v_1..v_N) pre-compiled once at load into a flat Uint32Array ExecPlan; immutable S_0 pinned in active registry (excluded from spillCold())."
+    },
+    "sensory_cortices_G_sens": {
+      "specialist": "SUB-02",
+      "text_sensory_cortex": "Deterministic finite transducers in S_0: sens_txt_special (Aho-Corasick control/vision tokens parsed before merges) -> sens_txt_pre (NFC/GPT-2/SPM whitespace) -> sens_txt_match (BPE min-heap / Unigram Viterbi) -> sens_txt_fallback (byte tokens <0x00>..<0xFF>) -> sens_txt_detok (inverse DFT). Emits Int32Array tokenIds + BigInt godelKey + specialMask.",
+      "visual_sensory_cortex": "mmproj compiled as static VISUAL DAG in S_0/F_0: sens_vis_decode -> sens_vis_preprocess -> sens_vis_patch_embed -> sens_vis_blk_0..L_v-1 (bidirectional ViT) -> sens_vis_projector (MLP / pixel-shuffle / spatial merger) emitting contiguous Float32Array [N_vis * d_model] without mutating tok_embd.",
+      "multimodal_contract": "MultimodalSequenceFrame with explicit text/vision segments, fail-closed dModel & finiteness gate, single-source-of-truth BOS/EOS flags, and 1D RoPE / 3D M-RoPE positionIds."
+    },
+    "backbone_operators_and_arenas": {
+      "specialist": "SUB-03",
+      "operators": [
+        "EmbedOp",
+        "RMSNormOp",
+        "QuantLinearOp (Q4_K 144B/256, Q8_0 34B/32, F16 LUT, F32)",
+        "RoPEOp (NEOX & NORM)",
+        "CausalGQAOp (head-major KV layout, online softmax)",
+        "GatedFFNOp (SwiGLU/GeGLU)",
+        "ResidualAddOp",
+        "LMHeadOp (tied alias)"
+      ],
+      "zero_gc_arena": "5 static load-time allocations (weightArena, graphSoA <256KB, scratchArena ping-pong, kvArena slab, mmproj transient scratch). Zero per-token heap allocations, zero .subarray()/.slice() in decode loop; Uint8Array views for 34B Q8_0 blocks to avoid 4B TypedArray alignment throws; 256B alignment for WebGPU storage buffers."
+    },
+    "temporal_memory_and_sampler": {
+      "specialist": "SUB-04",
+      "kv_temporal_pathways": "Append-only write-once KVSlot cells tagged PRE_ROPE or POST_ROPE with rope_meta_hash guard; epoch counter increments on context slide/reset rather than mutating historical S[tau] in place; chunked prefill commits atomically after layer L.",
+      "terminal_stochastic_sampler": "G_assoc logit-to-simplex pipeline in strict GGML order (sign-aware repetition penalty -> temperature -> top-k -> stable softmax -> min-p with argmax exemption -> top-p -> renormalize) followed by * draw via deterministic per-step mulberry32(stepSeed(runSeed, epoch, t, streamId)) in audit mode or CSPRNG online."
+    },
+    "adaptive_tap_and_migration_roadmap": {
+      "specialist": "SUB-05",
+      "cut1_taps": "Read-only detached copies at T0 (post-tok_embd), T1 (post-mmproj), T2 (mid-stack ~0.65-0.75L norm), T3 primary (pre-LM-head output_norm h_L(t)), T4 (top-k logits + entropy). Fusion gate alpha_t = 0 in Cut 1.",
+      "cuts_1_to_4": [
+        "Cut 1 (Shadow Substrate): GGUF + mmproj runs bit-exact on P = (I, G, U, S, F, *); G_assoc observes and populates Arena_Delta with alpha_t = 0.",
+        "Cut 2 (Adaptive Overlay): Live G_assoc online skills/memory/parser overrides via bounded additive logit bias at T3 and T0/T2 parser short-circuit; independently serializable Delta_S/Delta_F skill packs.",
+        "Cut 3 (Hybrid Distillation): Progressive block replacement (FFN -> mmproj MLP -> attention heads) with balanced-ternary / Genesis inclined circuits behind strict promotion gates.",
+        "Cut 4 (Pure PEDLER): Unified sparse ternary/inclined scheduler in U; GGUF loader retired only after golden regression parity."
+      ]
+    }
+  },
+  "adversarial_challenges_and_gates": {
+    "DA1_bit_parity_SUB06": [
+      "IEEE-754 non-associativity: JS Number (f64) accumulation vs f32/SIMD/FMA diverges on first matmul; Cut 1 must lock exact accumulation order, RMSNorm eps/div order, RoPE interleaved vs split-half, GQA contiguous group mapping, and -Infinity vs -1e9 mask sentinel.",
+      "Q8_0 34-byte block stride (34 % 4 == 2) crashes aligned Float32Array/Uint32Array views; Q4_K 6-bit scale bit-shifts and f16->f32 LUT must match raw LLM-JS bit-for-bit.",
+      "Mandatory 7-check Bit-Parity Gate (BP-01 to BP-07): 0 ULP on dequant & micro-ops, 0 byte diff on layer-by-layer trace, max_abs_diff === 0.0 and 100% greedy token match on text and multimodal prompts."
+    ],
+    "DA2_memory_gc_perf_SUB07": [
+      "Scalar neuron/edge JS objects require 7.3-17.5 GB for a 105 MB Q4_0 model and 34.1-81.8 GB for 491 MB Q4_0 -> instant browser tab OOM.",
+      "Streaming GGUF directly into WASM/GPU via 4-16 MB chunks avoids doubling peak RAM (491 MB -> 982 MB) on mobile.",
+      "Pre-compile flat Uint32Array ExecPlan; execute 1 WASM call or 1 WebGPU command buffer per token; enforce < 1% metadata overhead, 0 B heap growth / 0 GC events over 100 decode tokens, and < 3% dispatch delta vs imperative loop."
+    ],
+    "DA3_anti_cosmetic_theater_SUB08": [
+      "Acid Test (Delete-the-Loop Rule): severing an edge or swapping a * node in materialized S_0/F_0 after G_compile MUST alter execution output or fail contract validation.",
+      "5 Mandatory Cut 1 Invariants: (1) Authoritative inspectable S_0/F_0 topology graph (sole dispatch authority), (2) Hot-swappable/spawnable * nodes without editing engine code, (3) Append-only monotonic F_t with zero in-place overwrite of F_{t-1}, (4) Generic Genesis-mergeable subgraphs (GGUF + mmproj compiled independently and merged without ad-hoc glue), (5) Provenance-chained activation traces walkable back to I."
+    ],
+    "DA4_pure_pedler_bottlenecks_SUB09": [
+      "Replaceability tiers: Earliest = domain adaptation/corrections (G_assoc), exact discrete routing/syntax (S_5/Dyck-2/idiom macros); Mid = distilled explicit FFN facts; Hardest = high-rank Q4_K linear projections (dual-rail 2 bits/trit requires ~5.68 bits/weight to match 4.5-bit Q4_K entropy unless >3x sparse) and dense O(T^2) softmax attention.",
+      "Strict S_0 retirement gates: held-out delta-PPL <= +0.5%, non-inferior task accuracy, 0.000 S_pre forgetting, 0 false-safe aliasing, real runtime Bytes(cand) < Bytes(S_0_block), and 0 macros promoted on Markov noise null test. Never delete S_0 prematurely."
+    ],
+    "DA5_r8_vision_browser_integration_SUB10": [
+      "Concrete bugs found directly in current pedler_v2_*.mjs that must be fixed in Phase 0: (1) pedler_core_v2.mjs relative ./ imports fail in blob: Workers (need zero-import bundle or relative module Worker); (2) PedlerV2.U caches desc.raw forever (leaks raw image/embedding tensors); (3) applyToLogits allocates new Float32Array + vec: string every token (GC stall); (4) fromJSON drops weights/inclinations/hits/payload/U; (5) MonotonicStateRegistry.spillCold archiveAdapter is synchronous (cannot plug async IndexedDB without Worker OPFS FileSystemSyncAccessHandle).",
+      "GitHub Pages has no COOP/COEP headers (SharedArrayBuffer disabled) and Safari lacks COEP: credentialless -> default to DedicatedWorker + Transferable ArrayBuffer (zero-copy), keeping coi-serviceworker opt-in/off by default.",
+      "Phased zero-breakage rollout behind ?pedler=off|shadow|hybrid|on feature flag so r8_vision.html UI, GGUF loader, and vision pipeline never break."
+    ]
+  }
+}
