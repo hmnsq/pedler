@@ -1,0 +1,71 @@
+{
+  "schema": "pedler_cya047_audit_evidence_v1",
+  "repoPath": "/home/ac/agy/pedler",
+  "branch": "main",
+  "filesystem": "/dev/sdd ext4 (NOT under /mnt/*)",
+  "mntMountsPresent": [
+    "/mnt/c",
+    "/mnt/e",
+    "/mnt/g",
+    "/mnt/h",
+    "/mnt/i",
+    "/mnt/j"
+  ],
+  "mntDriveStatus": {
+    "/mnt/d": "No such device",
+    "/mnt/g": "Google Drive (prior Kotwal cassettes)"
+  },
+  "remoteCheck": {
+    "testZGitRemoteV": false,
+    "gitRemoteV": "origin\thttps://github.com/hmnsq/pedler.git (fetch)\norigin\thttps://github.com/hmnsq/pedler.git (push)",
+    "pushPerformed": false,
+    "note": "origin was added by human in prior turn; NOT deleted silently, NOT pushed (R9 HOLD)"
+  },
+  "governance": {
+    "releaseGate": "R9 HOLD",
+    "publicTarget": "none",
+    "neaConfirm": "PENDING"
+  },
+  "invariants": {
+    "backpropOps": 0,
+    "duplicatedWeightBytes": 0,
+    "ggufForwardCalls": 0,
+    "sPreForgetting": 0,
+    "fMonotonicAllSteps": true,
+    "testNi2a2Restoration": "4/4 PASS",
+    "testPedlerCli": "8/8 PASS",
+    "lean4Verification": "23/23 jobs, 25 audited theorems (P1-P8), 0 sorry, 0 custom axioms, 12/12 mutants rejected"
+  },
+  "eval3BucketGates": {
+    "zeroGgufCalls": true,
+    "zeroLcmLeakage": true,
+    "precisionGe90": false,
+    "recallGe85": false
+  },
+  "eval3BucketMetrics": {
+    "totalGgufForwardCalls": 0,
+    "lcmLeakageCount": 0,
+    "b4nTruePositive": 0,
+    "b4nFalsePositive": 1,
+    "b4nFalseNegative": 30,
+    "b4nTrueNegative": 99,
+    "b4nPrecision": 0,
+    "b4nRecall": 0,
+    "chatSafeStopRate": 1
+  },
+  "sha256Digests": {
+    "src/pedler/schema.mjs": "29fec4383289f257e124fbfb3dad4419bbc924e0c98803159f0d9c758141bee6",
+    "core_v2/pedler_v2_operator_star.mjs": "47b0fefd4cc99ddfe2ed47c35d8715b1f3c607e8ddbcbf8a12322d4c9364580d",
+    "core_v2/pedler_v2_ni2a2.mjs": "4539bcc75d610c6d5ed117927cbfa4c9846e5af33ea444ca5727b3e3a3c77300",
+    "core_v2/pedler_v2_cold_store.mjs": "e4aea4a4686babbc162b820f44ea9a99af37c921c84805c4c07a0344355cb9f2",
+    "src/pedler/infer.mjs": "bd397449a90570e0fad962fe5b18eda267d6d429586f3f0b4b8e99b153e3b68a",
+    "benchmarks/distill_multidomain_chat_code.mjs": "3e087f4e6834264645a1e0a0cf861a67a18f5f1f871825ccab079701c06e6189",
+    "receipts/pedler_multidomain_v2_1.json": "e0e5f2710aa2016c45e1e0aff3131bf7e5e23d3ad2201d02f6bd5b63ee2035c3",
+    "receipts/distill_multidomain_report.json": "45155524a66318cf8cc7753a1bf0a823d4991343333c0c66d5061973daccf562",
+    "receipts/eval_3bucket_report.json": "8e8dcd7046ffa99e99daf959ef6914244c1169d491e91ce3e60988faf1c9f2b0",
+    "receipts/step4_lean4_verification.log": "8dff27758d944b19e8d4796ac019e1eb79c6ee561718c7c36ab430bd306bcc3e",
+    "lean4/Pedler/P8_ConversationalGating.lean": "8c6162075d828df96f737b143114c044400cd5a98fd141fe273d31dbf6e643f1",
+    "benchmarks/eval_3bucket/manifest.json": "53b04255561822b67031d890f382f99cddefa7f8570bc03f67cb73af826bbd55"
+  },
+  "knownOpenItem": "ChatML closing suffix (<|im_end|>assistant\\n) matches L0:suf4 unconditionally on adversarial OOD prompts, yielding B4=N P=0 R=0 on v2.1; requires gating on content-bearing user tokens only."
+}
