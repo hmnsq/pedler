@@ -1,0 +1,6 @@
+name = "pedler"
+version = "0.1.0"
+defaultTargets = ["Pedler"]
+
+[[lean_lib]]
+name = "Pedler"

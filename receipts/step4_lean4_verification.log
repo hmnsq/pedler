@@ -1,0 +1,61 @@
+=== LEAN 4 TOOLCHAIN ===
+Lean (version 4.37.1, x86_64-unknown-linux-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Lake version 5.0.0-src+6be762c (Lean version 4.37.1)
+=== LAKE BUILD (P1-P6 + AXIOM AUDIT) ===
+✔ [3/19] Built Pedler.P5_SrhtSimHash (382ms)
+✔ [5/19] Built Pedler.P1_Containment (451ms)
+✔ [7/19] Built Pedler.P3_CausalLogits (442ms)
+✔ [9/19] Built Pedler.P2_MonotonicL1 (537ms)
+✔ [11/19] Built Pedler.P6_DistillOnly (535ms)
+✔ [13/19] Built Pedler.P4_GenesisMerge (814ms)
+ℹ [15/19] Built Pedler.AxiomCheck (185ms)
+info: Pedler/AxiomCheck.lean:12:0: 'Pedler.P1.gguf_embeds_in_pedler' does not depend on any axioms
+info: Pedler/AxiomCheck.lean:13:0: 'Pedler.P1.pedler_strict_containment' depends on axioms: [propext]
+info: Pedler/AxiomCheck.lean:14:0: 'Pedler.P1.reduction_order_sensitive' does not depend on any axioms
+info: Pedler/AxiomCheck.lean:15:0: 'Pedler.P2.s_pre_preserved' does not depend on any axioms
+info: Pedler/AxiomCheck.lean:16:0: 'Pedler.P2.s_pre_preserved_many' depends on axioms: [propext]
+info: Pedler/AxiomCheck.lean:17:0: 'Pedler.P2.applyBudgetDecay_bounded' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Pedler/AxiomCheck.lean:18:0: 'Pedler.P3.alpha_zero_identity' depends on axioms: [propext]
+info: Pedler/AxiomCheck.lean:19:0: 'Pedler.P3.causal_perturbation_bounded' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Pedler/AxiomCheck.lean:20:0: 'Pedler.P4.encode_decode_ply_move' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Pedler/AxiomCheck.lean:21:0: 'Pedler.P4.genesisMerge_ply_nonincreasing' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Pedler/AxiomCheck.lean:22:0: 'Pedler.P4.genesisMerge_size_ge_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Pedler/AxiomCheck.lean:23:0: 'Pedler.P4.canMergeGenesis_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Pedler/AxiomCheck.lean:24:0: 'Pedler.P4.resolveNodeId_breaks_two_cycle' does not depend on any axioms
+info: Pedler/AxiomCheck.lean:25:0: 'Pedler.P5.signBit_scale_invariant' depends on axioms: [propext]
+info: Pedler/AxiomCheck.lean:26:0: 'Pedler.P5.srht2Bits_scale_invariant' depends on axioms: [propext]
+info: Pedler/AxiomCheck.lean:27:0: 'Pedler.P5.int_projection_cancellation_immune' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Pedler/AxiomCheck.lean:28:0: 'Pedler.P6.distill_only_zero_teacher_zero_backprop' depends on axioms: [propext, Classical.choice]
+info: Pedler/AxiomCheck.lean:29:0: 'Pedler.P6.distill_only_teacher_independent' depends on axioms: [propext, Classical.choice]
+info: Pedler/AxiomCheck.lean:30:0: 'Pedler.P6.distill_only_deterministic_replay' depends on axioms: [propext, Classical.choice]
+✔ [17/19] Built Pedler (175ms)
+Build completed successfully (19 jobs).
+=== VERIFYING ZERO sorry / ZERO CUSTOM AXIOMS ===
+'Pedler.P1.gguf_embeds_in_pedler' does not depend on any axioms
+'Pedler.P1.pedler_strict_containment' depends on axioms: [propext]
+'Pedler.P1.reduction_order_sensitive' does not depend on any axioms
+'Pedler.P2.s_pre_preserved' does not depend on any axioms
+'Pedler.P2.s_pre_preserved_many' depends on axioms: [propext]
+'Pedler.P2.applyBudgetDecay_bounded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pedler.P3.alpha_zero_identity' depends on axioms: [propext]
+'Pedler.P3.causal_perturbation_bounded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pedler.P4.encode_decode_ply_move' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pedler.P4.genesisMerge_ply_nonincreasing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pedler.P4.genesisMerge_size_ge_left' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pedler.P4.canMergeGenesis_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pedler.P4.resolveNodeId_breaks_two_cycle' does not depend on any axioms
+'Pedler.P5.signBit_scale_invariant' depends on axioms: [propext]
+'Pedler.P5.srht2Bits_scale_invariant' depends on axioms: [propext]
+'Pedler.P5.int_projection_cancellation_immune' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Pedler.P6.distill_only_zero_teacher_zero_backprop' depends on axioms: [propext, Classical.choice]
+'Pedler.P6.distill_only_teacher_independent' depends on axioms: [propext, Classical.choice]
+'Pedler.P6.distill_only_deterministic_replay' depends on axioms: [propext, Classical.choice]
+AXIOM CHECK PASSED: only standard Lean core axioms (or no axioms).
+=== BREAKING MUTANTS (ALL 6 MUST BE REJECTED) ===
+[REJECTED OK (exit=1)] mutants/M1_Containment.lean :: mutants/M1_Containment.lean:11:2: error: Tactic `rfl` failed: The left-hand side
+[REJECTED OK (exit=1)] mutants/M2_MonotonicL1.lean :: mutants/M2_MonotonicL1.lean:11:2: error: omega could not prove the goal:
+[REJECTED OK (exit=1)] mutants/M3_CausalLogits.lean :: mutants/M3_CausalLogits.lean:11:50: error: unsolved goals
+[REJECTED OK (exit=1)] mutants/M4_GenesisMerge.lean :: mutants/M4_GenesisMerge.lean:11:2: error: omega could not prove the goal:
+[REJECTED OK (exit=1)] mutants/M5_SrhtSimHash.lean :: mutants/M5_SrhtSimHash.lean:9:2: error: omega could not prove the goal:
+[REJECTED OK (exit=1)] mutants/M6_DistillOnly.lean :: mutants/M6_DistillOnly.lean:13:75: error: unsolved goals
+=== ALL 6 THEOREM MODULES COMPILED (0 sorry) AND ALL 6 MUTANTS REJECTED ===

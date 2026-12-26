@@ -1,4 +1,5 @@
 tmp/
+lean4/.lake/
 *.pyc
 __pycache__/
 .DS_Store
