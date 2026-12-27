@@ -1,9 +1,18 @@
 <!-- Copyright (C) 2026 Abhishek Choudhary; SPDX-License-Identifier: GPL-3.0-only -->
 # Project context and handoff
 
-Updated: 2026-12-25
+Updated: 2026-12-27
 
-## Latest implementation update — 2026-12-25
+## Latest implementation update — 2026-12-27 (PEDLER Canonical NI2A2 v2.1 Conversational & Multi-Area Engine)
+
+- Workspace `/home/ac/agy/pedler` (`main`, local commits only under `R9 HOLD`; `origin` left untouched and never pushed):
+  - **Conversational prompt-intent conditioning, content-only `B4=N` abstention, and 79-prompt `7b-instruct-q3_K_M` distillation (`core_v2/pedler_v2_ni2a2.mjs`, `core_v2/pedler_v2_operator_star.mjs`, `src/pedler/infer.mjs`, `benchmarks/distill_multidomain_chat_code.mjs`, `benchmarks/eval_3bucket/run_eval.mjs`, `tests/test_conversational_gating.mjs`)**:
+    - Fixed ChatML footer collision and cross-program chimeras via `extractPromptIntent()`, `selectIntentAnchor()`, `computeAssistantMultiLagKey()` (`L2` multi-lag intent trajectory -> `L1` concept-motif -> `L0` lag backoff, `UNSUPPORTED_LOGIT = -16.0`), and assistant-only inhibitory gating (`wTok = 0` in code areas so variable reuse never mutates `*b = t;`).
+    - Distilled 79 prompts / 6,317 steps (`maxUnseen5GramJaccard = 0.1111 <= 0.15`, `maxOod5GramJaccard = 0`, `refusalOodConceptOverlap = 0`, `sPreForgetting = 0`, `fMonotonicAllSteps = true`, `backpropOps = 0`, `duplicatedWeightBytes = 0`, `ggufForwardCalls = 0`).
+    - Verified `10/10` in-domain `A1_C` outputs compile cleanly under `gcc -std=c11 -Wall -Wextra -fsyntax-only` (and live C quicksort binary sorts `1 5 7 8 9 10`), `"write the romenagri algorithm in c"` and `30/30` `adversarial_ood.json` abstain cleanly (`B4=N Recall = 1.000`, `Precision = 0.8571` with `5/60` unseen held-out abstentions), `"basic"`/`"hello"`/`"help"`/`"whats your name"` respond coherently on `EOS`, and all suites (`6/6 core_v2`, `65/65 r12`, `8/8 CLI`, `4/4 NI2A2`, `5/5 conversational`, `23/23 Lean 4 P1-P8` + `12/12` mutants rejected) pass.
+  - **Open frontier bottlenecks reserved for Carbon (High)**: (1) true multi-slot compositional AST/frame synthesis on unseen `L1` recombinations when no single `L2:traj` anchor covers the target program (preventing mid-function drift/truncation on unseen held-out C/JS/Py tasks); (2) closing `B4=N` precision `0.8571 -> >= 0.92` on multi-word unseen CS prompts (`1/3` known concept ratio vs `0.35` floor) without degrading `1.00` OOD recall; (3) Wave 1/Wave 2 tight mathematical bounds (non-asymptotic ternary SRHT-SimHash16 separation, sub-exponential `distill_only_no_gguf` rate-distortion/MDL bounds, `genesisMerge` bisimulation confluence, and closed-loop `hybrid` Lyapunov stability).
+
+## Prior implementation update — 2026-12-25
 
 - Local commits on `main` (**137/137 fixture tests green** in `.githooks/pre-commit`; no remote push performed by assistant; zero personal data added):
   - **Zero-reinvention `hindawi2026.10` `bin/hin` delegation, full sample discovery & `project-ilm/ilm_<lang>` sync (`992437c`: `dedupe_ide.py`, `dedupe_tui_ide.py`, `dedupe_web.py`, `dedupe_ide_ui.py`, `tests/test_lekhak_ide.py`, `cassettes/registry.json`, `CYAPA.md` `CYA-043`)**:

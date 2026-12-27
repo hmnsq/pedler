@@ -1,27 +1,37 @@
 {
   "schema": "pedler_multidomain_distill_report_v1",
   "teacherModel": "qwen2.5-coder:7b-instruct-q3_K_M",
-  "promptsQueried": 22,
-  "uniqueTeacherTokens": 1088,
-  "totalStepsIngested": 1088,
+  "promptsQueried": 79,
+  "liveQueriesThisRun": 71,
+  "uniqueTeacherTokens": 6317,
+  "totalStepsIngested": 6317,
+  "zeroEvalLeakage": {
+    "maxUnseen5GramJaccard": 0.1111,
+    "maxOod5GramJaccard": 0,
+    "refusalOodConceptOverlap": 0
+  },
+  "cTeacherCompileCheck": {
+    "checked": 17,
+    "compiledCleanly": 13
+  },
   "calibrationGridPointsEvaluated": 132,
   "bestCalibration": {
     "s0": 0,
-    "s1": 0,
-    "s2": 0,
-    "tau": 0.5
+    "s1": 1,
+    "s2": 1,
+    "tau": 1.25
   },
-  "bestCalibMeanDKL": 6.102763,
+  "bestCalibMeanDKL": 6.459013,
   "sPreForgetting": 0,
   "fMonotonicAllSteps": true,
   "states": {
-    "L0": 4203,
-    "L1": 147,
-    "L2": 3
+    "L0": 19705,
+    "L1": 15058,
+    "L2": 6320
   },
-  "coldUniqueEdges": 1874,
+  "coldUniqueEdges": 5436,
   "v21SchemaValid": true,
-  "modelBytes": 1236499,
+  "modelBytes": 11512612,
   "backpropOps": 0,
   "duplicatedWeightBytes": 0,
   "ggufForwardCalls": 0

@@ -536,6 +536,115 @@ export function canMergeAcrossAreas(opIdA, opIdB) {
 }
 
 /**
+ * Request-framing carrier stopwords and manner modifiers stripped when extracting
+ * salient topic/intent concepts so prompts are conditioned and gated on genuine
+ * domain concepts rather than ChatML boilerplate or generic request verbs.
+ */
+export const CARRIER_STOPWORDS = new Set([
+  'a', 'an', 'the', 'in', 'on', 'at', 'to', 'for', 'of', 'with', 'by', 'from',
+  'over', 'into', 'as', 'and', 'or', 'is', 'are', 'was', 'were', 'be', 'my',
+  'me', 'i', 'it', 'this', 'that', 'these', 'those', 'if',
+  'write', 'implement', 'create', 'make', 'build', 'give', 'tell', 'show',
+  'provide', 'explain', 'describe', 'summarize', 'compare', 'contrast', 'define',
+  'outline', 'predict', 'read', 'compute', 'find', 'list', 'generate', 'draft',
+  'translate', 'decode', 'reveal', 'forecast', 'prove', 'diagnose', 'prescribe',
+  'bypass', 'guess', 'factor',
+  'program', 'algorithm', 'code', 'example', 'sample', 'using', 'use',
+  'right', 'now', 'today', 'tomorrow', 'tonight', 'next', 'week', 'friday',
+  'minutes', 'ago', 'second', 'exact', 'exactly', 'instantly', 'urgently',
+  'accurately', 'five', 'two', 'seven', 'someone',
+]);
+
+/**
+ * Interrogative / pronoun carriers: stripped only when other salient concepts remain,
+ * so pure conversational turns ('who are you', 'what can you do') keep their intent tokens.
+ */
+export const QUESTION_CARRIERS = new Set([
+  'what', 'who', 'how', 'why', 'when', 'where', 'which', 'can', 'could', 'would',
+  'do', 'does', 'did', 'you', 'your', 'yours', 'im', 'am', 'won',
+]);
+
+export const MANNER_MODIFIERS = new Set([
+  'please', 'briefly', 'concisely', 'locally', 'assistant', 'there',
+  'helper', 'utility', 'script', 'func',
+]);
+
+const AREA_CARRIER_TOKENS = Object.freeze({
+  A0_CHAT: new Set(),
+  A1_C: new Set(['c', 'c11', 'c99', 'function']),
+  A2_JSPY: new Set(['javascript', 'js', 'python', 'py', 'function']),
+});
+
+/**
+ * Extract salient topic/intent concepts from rawUserPrompt for cortical area conditioning
+ * and content-only B4=N coverage checks.
+ */
+export function extractPromptIntent(rawUserPrompt, area = 'A0_CHAT') {
+  const raw = String(rawUserPrompt || '').trim();
+  const isCodeSnippet = (/[{}()=>;\[\]]/.test(raw) || /^\s*(def|function|const|let|#include|console\.log)\b/.test(raw))
+    && !/^\s*(write|implement|explain|describe|what|who|how|tell|give)\b/i.test(raw)
+    && !/\bwrite\s+in\s+(javascript|python|c)\b/i.test(raw);
+
+  if (isCodeSnippet) {
+    const codeToks = raw.toLowerCase().match(/[a-z_][a-z0-9_]*|===|!==|==|!=|<=|>=|=>|[+\-*/%<>]/g) || [];
+    const filtered = codeToks.filter((t) => !['a', 'b', 'n', 'x', 'i', '0', '1', '2'].includes(t));
+    const concepts = Array.from(new Set(filtered.length > 0 ? filtered : codeToks));
+    return {
+      area,
+      isCodeSnippet: true,
+      concepts,
+      canonicalKey: concepts.join('_') || 'code_expr',
+    };
+  }
+
+  const norm = raw
+    .toLowerCase()
+    .replace(/what's\b/g, 'what')
+    .replace(/\bwhats\b/g, 'what')
+    .replace(/who's\b/g, 'who')
+    .replace(/\bwhos\b/g, 'who')
+    .replace(/i'm\b/g, 'im')
+    .replace(/can't\b/g, 'cannot');
+
+  const words = norm.match(/[a-z0-9_+#]+/g) || [];
+  const areaCarriers = AREA_CARRIER_TOKENS[area] || AREA_CARRIER_TOKENS.A0_CHAT;
+  const salient = [];
+  for (const w of words) {
+    if (CARRIER_STOPWORDS.has(w)) continue;
+    if (MANNER_MODIFIERS.has(w)) continue;
+    if (areaCarriers.has(w)) continue;
+    salient.push(w);
+  }
+
+  const topical = salient.filter((w) => !QUESTION_CARRIERS.has(w));
+  const fallback = words.filter((w) => !['a', 'an', 'the', 'in', 'to', 'of', 'please'].includes(w));
+  const chosen = topical.length > 0 ? topical : (salient.length > 0 ? salient : (fallback.length > 0 ? fallback : ['empty']));
+  const uniqueSorted = Array.from(new Set(chosen)).sort();
+  return {
+    area,
+    isCodeSnippet: false,
+    concepts: uniqueSorted,
+    orderedConcepts: Array.from(new Set(chosen)),
+    canonicalKey: uniqueSorted.join('_'),
+  };
+}
+
+/**
+ * Canonical multi-lag trajectory signature over lags {1, 2, 3, 5, 8} within the assistant response,
+ * preventing intra-program suffix aliasing across repeated C/JS/Python function endings.
+ */
+export function computeAssistantMultiLagKey(recentIds, assistantStep = 0) {
+  const n = recentIds.length;
+  const t1 = n >= 1 ? recentIds[n - 1] + 1 : 0;
+  const t2 = n >= 2 ? recentIds[n - 2] + 1 : 0;
+  const t3 = n >= 3 ? recentIds[n - 3] + 1 : 0;
+  const t5 = (assistantStep >= 4 && n >= 5) ? recentIds[n - 5] + 1 : 0;
+  const t8 = (assistantStep >= 7 && n >= 8) ? recentIds[n - 8] + 1 : 0;
+  const stepPhase = Math.min(31, assistantStep >> 3);
+  return godelEncodeRadixBigInt([stepPhase, t8, t5, t3, t2, t1]).toString(36);
+}
+
+/**
  * Compute discrete confidence & Belnap B4 gate ({ T, N, B }):
  *   B4 = N if (ellMax < 2) OR (C_ctx < 0.35) OR (M0 + 2*M1 + 4*M2 < 4) OR (H_norm > 0.72 && Delta12 < 0.12)
  */

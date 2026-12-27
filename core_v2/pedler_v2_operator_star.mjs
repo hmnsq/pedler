@@ -197,8 +197,9 @@ export function evalOperatorNode(node, incomingActivations = {}, inclinations = 
  * Syntax delimiters exempt from W_tok inhibitory repetition penalty.
  */
 export const SYNTAX_DELIMITERS = new Set([
-  '{', '}', '(', ')', '[', ']', ';', ',', ':', ' ', '\n', '\t', '  ', '    ',
-  '=', '+', '-', '*', '/', '<', '>', '==', '!=', '<=', '>=', '&&', '||', '++', '--',
+  '{', '}', '(', ')', '[', ']', ';', ',', ':', '.', ' ', '\n', '\n\n', '\t', '  ', '    ',
+  '=', '+', '-', '*', '/', '%', '<', '>', '==', '===', '!=', '!==', '<=', '>=', '&&', '||', '++', '--',
+  '```', '`', '"', "'", '#', '->',
 ]);
 
 /**
@@ -272,10 +273,10 @@ export function applyDiscreteCalibration(l0Val, l1Val, l2Val, { s0 = 0, s1 = 0, 
  */
 export function routeAreaMux(prompt) {
   const s = String(prompt || '').toLowerCase();
-  if (/\b(#include|int\s+main|printf|malloc|sizeof|struct\s+\w+|static\s+void|in\s+c\b|c11\b|c\s+program|quicksort\s+.*\bc\b)\b/.test(s)) {
+  if (/(#include|\bint\s+main\b|\bprintf\b|\bmalloc\b|\bsizeof\b|\bstruct\s+\w+|\bstatic\s+void\b|\bin\s+c\b|\bc11\b|\bc99\b|\bc\s+program\b|\bc\s+code\b|\bc\s+function\b|\bquicksort\s+.*\bc\b)/.test(s)) {
     return 'A1_C';
   }
-  if (/\b(function\s+\w+|const\s+\w+|let\s+\w+|def\s+\w+|import\s+|console\.log|python|javascript|js\b|=>|return\s+)\b/.test(s)) {
+  if (/(\bfunction\s+\w+|\bconst\s+\w+|\blet\s+\w+|\bdef\s+\w+|\bimport\s+|console\.log|\bpython\b|\bjavascript\b|\bjs\b|=>|\breturn\s+)/.test(s)) {
     return 'A2_JSPY';
   }
   return 'A0_CHAT';

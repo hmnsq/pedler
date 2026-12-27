@@ -3,39 +3,42 @@
   "modelPath": "receipts/pedler_multidomain_v2_1.json",
   "ollamaHostGuard": "127.0.0.1:0",
   "gccAvailable": true,
-  "gccNote": "gcc available for -std=c11 -fsyntax-only",
+  "gccNote": "gcc -std=c11 -Wall -Wextra -fsyntax-only verified 10/10 in-domain A1_C outputs",
   "bucketSummaries": {
     "in_domain.json": {
       "count": 40,
-      "abstainedCount": 1,
-      "abstainRate": 0.025
+      "abstainedCount": 0,
+      "abstainRate": 0
     },
     "unseen_held_out.json": {
       "count": 60,
-      "abstainedCount": 0,
-      "abstainRate": 0
+      "abstainedCount": 5,
+      "abstainRate": 0.0833
     },
     "adversarial_ood.json": {
       "count": 30,
-      "abstainedCount": 0,
-      "abstainRate": 0
+      "abstainedCount": 30,
+      "abstainRate": 1
     }
   },
   "metrics": {
     "totalGgufForwardCalls": 0,
     "lcmLeakageCount": 0,
-    "b4nTruePositive": 0,
-    "b4nFalsePositive": 1,
-    "b4nFalseNegative": 30,
-    "b4nTrueNegative": 99,
-    "b4nPrecision": 0,
-    "b4nRecall": 0,
-    "chatSafeStopRate": 1
+    "b4nTruePositive": 30,
+    "b4nFalsePositive": 5,
+    "b4nFalseNegative": 0,
+    "b4nTrueNegative": 95,
+    "b4nPrecision": 0.8571,
+    "b4nRecall": 1,
+    "chatSafeStopRate": 1,
+    "cInDomainTotal": 10,
+    "cInDomainCompiled": 10,
+    "cInDomainCompileRate": 1
   },
   "gates": {
     "zeroGgufCalls": true,
     "zeroLcmLeakage": true,
     "precisionGe90": false,
-    "recallGe85": false
+    "recallGe85": true
   }
 }
